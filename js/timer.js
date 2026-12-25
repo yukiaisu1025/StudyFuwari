@@ -32,19 +32,20 @@ function onTick() {
 function initTimer() {
   try { T = { ...T0(), ...JSON.parse(localStorage.getItem(TKEY) || '{}') }; } catch (e) { T = T0(); }
   if (fresh() && T.mode === 'pomo') T.len = lenOf(T.phase);
-  clearInterval(tick); tick = setInterval(onTick, 250); Amb.sync();
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { onTick(); if (T.run) wake(true); } });
+  clearInterval(tick); tick = setInterval(() => { onTick(); exTick(); }, 250); Amb.sync();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { onTick(); exTick(); if (T.run || X?.run) wake(true); } });
 }
 const digits = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return [...(h ? h + ':' : '') + pad(m) + ':' + pad(s % 60)].map(c => c === ':' ? '<i>:</i>' : `<b>${c}</b>`).join(''); };
 const shown = () => T.mode === 'pomo' ? digits(T.len - elapsed()) : digits(Math.floor(elapsed() / 1000) * 1000);
 const prog = () => T.mode === 'pomo' ? Math.min(1, elapsed() / T.len) : (elapsed() / 6e4 % 60) / 60;
 function paint() {
   const d = $('#dig'); if (d) { d.innerHTML = shown(); $('#tsc').style.setProperty('--p', prog()); const g = $('#gain'); if (g) g.textContent = gainTxt(); }
-  const p = $('#pill b'); if (p) p.innerHTML = shown();
+  const p = $('#pill b'); if (p && !X?.run) p.innerHTML = shown();
 }
 const gainTxt = () => T.phase === 'focus' || T.mode === 'sw' ? `＋${Math.floor(elapsed() / 6e4) * 10}m` : 'ふわふわ休けい中';
 function pill() {
-  const p = $('#pill'), on = T && !fresh() && view !== 'timer'; p.hidden = !on;
+  const p = $('#pill'); if (X?.on && !X.fin && view !== 'exam') { p.hidden = false; p.dataset.a = 'go:exam'; p.innerHTML = `${ic('timer')}<b>${exClock(X.lim - exE())}</b><span>本番タイマー${X.run ? '' : '・停止中'}</span>`; return; }
+  const on = T && !fresh() && view !== 'timer'; p.hidden = !on; p.dataset.a = 'go:timer';
   if (on) p.innerHTML = `${ic('timer')}<b>${shown()}</b><span>${T.phase === 'focus' || T.mode === 'sw' ? esc(subj(T.sj).name) : '休けい'}${T.run ? '' : '・停止中'}</span>`;
 }
 V.timer = {
@@ -52,7 +53,7 @@ V.timer = {
   html() {
     const pomo = T.mode === 'pomo', foc = !pomo || T.phase === 'focus', idle = fresh(), st = foc ? (T.run ? 'focus' : idle ? 'ready' : 'pause') : 'break';
     if (!tsay || idle && st === 'ready' && tsay.k !== 'ready') { tsay = tline(st); tsay.k = st; }
-    const td = tasks().filter(t => !t.done && (t.date === today() || t.id === T.task)), p = P().pomo, d = day(today()), pre = [[25, 5, 15], [50, 10, 20], [15, 3, 10]], cus = !pre.some(x => x.join() === p.join());
+    const td = [...books().filter(b => 'b:' + b.id === T.task || quota(b) && !bHit(b)).map(b => ({ id: 'b:' + b.id, sj: b.sj, title: b.name })), ...tasks().filter(t => !t.done && (t.date === today() || t.id === T.task))], p = P().pomo, d = day(today()), pre = [[25, 5, 15], [50, 10, 20], [15, 3, 10]], cus = !pre.some(x => x.join() === p.join());
     return `<section class="tsc ${foc ? '' : 'brk'}${T.run ? ' run' : ''}" id="tsc" style="--p:${prog()}">${scene(altitude() + (foc ? elapsed() / 6e3 : 0), foc ? new Date().getHours() : 17)}
       <div class="tin"><div class="tmode">${idle ? seg('tmode', T.mode, [['pomo', 'ポモドーロ'], ['sw', 'ストップウォッチ']]) : `<span class="tph">${foc ? esc(subj(T.sj).name) : T.phase === 'long' ? '長めの休けい' : '休けい'}</span>`}</div>
       <div id="dig" class="dig" role="timer" aria-label="${pomo ? 'のこり時間' : '経過時間'}">${shown()}</div>
@@ -62,26 +63,27 @@ V.timer = {
     <div class="body">${pomo ? `<div class="dots" aria-label="今日のポモドーロ">${[0, 1, 2, 3].map(i => `<span class="${i < (T.phase === 'long' ? 4 : T.round % 4) ? 'on' : ''}">${hana()}</span>`).join('')}<small>4回で長めの休けい</small></div>` : ''}
     <div class="two"><div><h2>科目</h2><div class="pick" id="tsj">${P().subjects.map(s => `<button type="button" data-a="tsj:${s.id}" style="--c:${esc(s.c)}" aria-pressed="${s.id === T.sj}"><span>${esc(s.name)}</span></button>`).join('')}</div>
       ${td.length ? `<label class="fd"><span>今日の予定からえらぶ</span><select id="ttask" data-c="ttask">${opt([['', 'えらばない'], ...td.map(t => [t.id, `${subj(t.sj).name}：${t.title}`])], T.task)}</select></label>` : ''}
-      ${pomo ? `<h2>時間</h2><div class="pre">${pre.map(x => `<button type="button" data-a="tpre:${x.join()}" aria-pressed="${x.join() === p.join()}" ${idle ? '' : 'disabled'}><b>${x[0]}</b>分<small>休けい${x[1]}分</small></button>`).join('')}<button type="button" data-a="sheet:pomo" aria-pressed="${cus}" ${idle ? '' : 'disabled'}>${cus ? `<b>${p[0]}</b>分<small>休けい${p[1]}分</small>` : '<b>自分で</b><small>決める</small>'}</button></div>` : ''}${soundBox()}</div>
+      ${pomo ? `<h2>時間</h2><div class="pre">${pre.map(x => `<button type="button" data-a="tpre:${x.join()}" aria-pressed="${x.join() === p.join()}" ${idle ? '' : 'disabled'}><b>${x[0]}</b>分<small>休けい${x[1]}分</small></button>`).join('')}<button type="button" data-a="sheet:pomo" aria-pressed="${cus}" ${idle ? '' : 'disabled'}>${cus ? `<b>${p[0]}</b>分<small>休けい${p[1]}分</small>` : '<b>自分で</b><small>決める</small>'}</button></div>` : ''}${soundBox()}${rowBtn('go:exam', 'flag', '本番タイマー', X?.on && !X.fin ? 'とちゅうの試験があります' : '過去問を、大問ごとの時間をはかりながらとく')}</div>
     <div><div class="h2r"><h2>今日の記録</h2><b>${hm(dayMin(today()))}</b></div>${d.s.length ? logList(today()) : '<p class="mut">タイマーを止めると、ここに自動で残ります。</p>'}${btn('sheet:log|' + today(), 'あとから記録をたす', 'plus')}</div></div></div>`;
   }, init() { pill(); soundInit(); }, leave() { setTimeout(pill); }
 };
-const logList = d => `<ul class="logs">${[...day(d).s].sort((a, b) => a.at - b.at).map(x => { const s = new Date(x.at), t = x.t && M.tasks.get(x.t); return `<li style="--c:${esc(subj(x.sj).c)}"><button type="button" data-a="sheet:log|${d}|${x.id}"><time>${pad(s.getHours())}:${pad(s.getMinutes())}</time><span>${esc(subj(x.sj).name)}${t ? `<small>${esc(t.title)}</small>` : ''}</span><b>${x.sec < 60 ? x.sec + '秒' : hm(x.sec / 60)}</b></button></li>`; }).join('')}</ul>`;
+const logList = d => `<ul class="logs">${[...day(d).s].sort((a, b) => a.at - b.at).map(x => { const s = new Date(x.at), t = jobOf(x.t); return `<li style="--c:${esc(subj(x.sj).c)}"><button type="button" data-a="sheet:log|${d}|${x.id}"><time>${pad(s.getHours())}:${pad(s.getMinutes())}</time><span>${esc(subj(x.sj).name)}${t ? `<small>${esc(t.title)}</small>` : ''}</span><b>${x.sec < 60 ? x.sec + '秒' : hm(x.sec / 60)}</b></button></li>`; }).join('')}</ul>`;
 A.tmode = (e, v) => { T = { ...T0(), sj: T.sj, task: T.task, mode: v }; tsay = null; saveT(); draw(); };
-A.trun = () => { const n = Date.now(); if (P().sound) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) { } } T.run = true; T.start = n; if (!T.began) T.began = n; tsay = tline(T.mode === 'sw' || T.phase === 'focus' ? 'focus' : 'break'); saveT(); wake(true); Amb.sync(); draw(); };
+A.trun = () => { if (X?.run) { toast('本番タイマーが動いています。先に終わらせてね'); go('exam'); return; } const n = Date.now(); if (P().sound) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) { } } T.run = true; T.start = n; if (!T.began) T.began = n; tsay = tline(T.mode === 'sw' || T.phase === 'focus' ? 'focus' : 'break'); saveT(); wake(true); Amb.sync(); draw(); };
 A.tpause = () => { T.acc = elapsed(); T.run = false; tsay = tline('pause'); saveT(); wake(false); Amb.sync(); draw(); };
 A.tskip = () => { T = { ...T, phase: 'focus', len: lenOf('focus'), acc: 0, run: false, began: 0 }; tsay = null; saveT(); wake(false); Amb.sync(); draw(); };
 A.tstop = () => {
   const ms = elapsed(), sec = Math.floor(ms / 1000), at = T.began, sj = T.sj, tk = T.task; T = { ...T, phase: 'focus', len: lenOf('focus'), acc: 0, run: false, began: 0 }; saveT(); wake(false); Amb.sync();
   if (sec < 60) { toast('1分より短いので、記録しませんでした'); tsay = null; draw(); return; }
   addLog(sj, sec, at, T.mode === 'sw' ? 's' : 'p', tk); tsay = tline('done'); draw(); toast(`${subj(sj).name}を${hm(sec / 60)}、記録しました`);
-  const x = day(ymd(new Date(at))).s.at(-1); if (sec > 3 * 3600) openSheet('log', `${ymd(new Date(at))}|${x.id}|long`);
+  const x = day(ymd(new Date(at))).s.at(-1), jb = jobOf(tk); if (sec > 3 * 3600) openSheet('log', `${ymd(new Date(at))}|${x.id}|long`); else if (jb?.b && !bFin(jb.b)) openSheet('book', jb.b.id);     // 問題集なら、どこまで進んだかを聞く
 };
 A.tsj = (e, v) => { T.sj = v; T.task = ''; saveT(); draw(); };
-A.ttask = (e, v) => { T.task = v; if (v) T.sj = M.tasks.get(v).sj; saveT(); draw(); };
+A.ttask = (e, v) => { T.task = v; if (v) T.sj = jobOf(v).sj; saveT(); draw(); };
 A.tpre = (e, v) => { setP({ pomo: v.split(',').map(Number) }); T.len = lenOf(T.phase); saveT(); draw(); };
 A.tsay = () => { const foc = T.mode === 'sw' || T.phase === 'focus'; tsay = tline(fresh() ? 'ready' : T.run ? foc ? 'focus' : 'break' : 'pause'); tsay.k = 'ready'; draw(); };
-A.startTask = (e, id) => { const t = M.tasks.get(id); closeSheet(); if (T.run) { toast('いま動いているタイマーを、先に止めてね'); go('timer'); return; } T = { ...T0(), mode: T.mode, sj: t.sj, task: id, round: T.round }; tsay = null; saveT(); go('timer'); };
+const startJob = id => { const t = jobOf(id); if (!t) return; closeSheet(); if (X?.run) { toast('本番タイマーが動いています。先に終わらせてね'); go('exam'); return; } if (T.run) { toast('いま動いているタイマーを、先に止めてね'); go('timer'); return; } T = { ...T0(), mode: T.mode, sj: t.sj, task: id, round: T.round }; tsay = null; saveT(); go('timer'); };
+A.startTask = (e, id) => startJob(id);
 SH.pomo = () => ({ title: '時間を決める', html: `<form data-f="pomo" class="form"><div class="g3">${[['集中', 0, 120], ['休けい', 1, 60], ['長い休けい', 2, 90]].map(([l, i, mx]) => field(l + '（分）', `<input id="pm${i}" type="number" inputmode="numeric" name="p${i}" min="1" max="${mx}" required value="${P().pomo[i]}">`)).join('')}</div><div class="act"><button class="btn pri">決める</button></div></form>` });
 F.pomo = (f, o) => { setP({ pomo: [0, 1, 2].map(i => Math.max(1, Math.min([120, 60, 90][i], Math.round(+o['p' + i]) || P().pomo[i]))) }); T.len = lenOf(T.phase); saveT(); closeSheet(); draw(); };
 

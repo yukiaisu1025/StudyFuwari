@@ -7,14 +7,14 @@ const estSum = a => a.reduce((s, t) => s + (t.est || 0), 0);
 
 // 未消化のタスクを、これからの日にふり分ける（計算だけ。保存はしない）
 // 大切なものから順に、1日の上限に入るいちばん早い日へ。同じ科目は1日3つまで、しめきりはこえない。
-function reflow(all, { now, caps, days = 14, studied = 0 }) {
+function reflow(all, { now, caps, days = 14, studied = 0, base = {} }) {          // base：日ごとに、問題集で先に入っている分数
   const over = all.filter(t => t.date && t.date < now && !t.done).sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : (a.due || '9') > (b.due || '9') ? 1 : (b.pr || 2) - (a.pr || 2) || a.date.localeCompare(b.date));
   const load = {}, cnt = {}, cap = d => Math.max(0, caps[toD(d).getDay()] - (d === now ? studied : 0));
   all.forEach(t => { if (t.date >= now && !t.done) { load[t.date] = (load[t.date] || 0) + (t.est || 0); cnt[t.date + t.sj] = (cnt[t.date + t.sj] || 0) + 1; } });
   return over.map(t => {
     const last = t.due && t.due >= now ? Math.min(days, diffD(now, t.due)) : t.due ? 0 : days; let best = null, ratio = Infinity;
     for (let i = 0; i <= last; i++) {
-      const d = addD(now, i), l = load[d] || 0, c = cap(d);
+      const d = addD(now, i), l = (load[d] || 0) + (base[d] || 0), c = cap(d);
       if (l + (t.est || 0) <= c && (cnt[d + t.sj] || 0) < 3) { best = d; break; }
       const r = c ? (l + (t.est || 0)) / c : Infinity; if (r < ratio) { ratio = r; best = d; }
     }
@@ -27,14 +27,14 @@ function applyMoves(moves, start = {}) {
   moves.forEach(m => { const t = clone(M.tasks.get(m.id)); t.date = m.to; t.mv = (t.mv || 0) + 1; if (m.start !== undefined) { if (m.start) t.start = m.start; else delete t.start; } Store.put('tasks', t, true); });
   Store.emit('tasks'); return () => { old.forEach(t => Store.put('tasks', t, true)); Store.emit('tasks'); };
 }
-const doReflow = () => reflow(tasks(), { now: today(), caps: P().caps, studied: dayMin(today()) });
+const doReflow = () => reflow(tasks(), { now: today(), caps: P().caps, studied: dayMin(today()), base: M.books.size ? Object.fromEntries(Array.from({ length: 15 }, (_, i) => addD(today(), i)).map(d => [d, bookMin(d, 1)])) : {} });
 function autoReflow() {   // 日付が変わって最初にひらいたとき
   const p = P(); if (!p.done || !p.auto || p.lastRe === today()) return;
   const mv = doReflow(); setP({ lastRe: today() }); if (!mv.length) return;
   const undo = applyMoves(mv); autoReflow.info = { mv, undo };
 }
 
-const dayLoad = d => { const l = estSum(tasks().filter(t => t.date === d)), c = P().caps[toD(d).getDay()]; return { l, c, r: c ? Math.min(100, l / c * 100) : l ? 100 : 0, over: l > c }; };
+const dayLoad = d => { const l = estSum(tasks().filter(t => t.date === d)) + bookMin(d), c = P().caps[toD(d).getDay()]; return { l, c, r: c ? Math.min(100, l / c * 100) : l ? 100 : 0, over: l > c }; };
 const goalHit = d => P().goal > 0 && dayMin(d) >= P().goal;
 const taskRow = (t, o = {}) => { const s = subj(t.sj); return `<li class="task${t.done ? ' done' : ''}" style="--c:${esc(s.c)}"><button type="button" class="ck" data-a="tick:${t.id}" aria-pressed="${!!t.done}" aria-label="${esc(t.title)}を${t.done ? '未完了にもどす' : '完了にする'}">${t.done ? hana() : ''}</button>
   <button type="button" class="tb" data-a="sheet:task|${t.id}"><b>${esc(t.title)}</b><small>${chip(t.sj)}${t.est ? `<span>${hm(t.est)}</span>` : ''}${t.start && !o.notime ? `<span>${t.start}から</span>` : ''}${t.due ? `<span class="${t.due <= addD(today(), 1) && !t.done ? 'rd' : ''}">しめきり ${md(t.due)}</span>` : ''}${t.pr === 3 ? '<span class="rd">大切</span>' : ''}${t.mv ? `<span>移動${t.mv}回</span>` : ''}</small></button>
@@ -48,7 +48,7 @@ A.tick = (el, id) => {
 
 const examsOn = d => targets().flatMap((t, i) => t ? (t.exams || []).filter(e => e.d === d).map(e => ({ ...e, n: t.n, i })) : []);
 function dayHtml() {
-  const d = plan.d, list = onDay(d), timed = list.filter(t => t.start), rest = list.filter(t => !t.start), L = dayLoad(d), mo = addD(d, -((toD(d).getDay() + 6) % 7)), rv = notes().filter(n => n.rev && (d === today() ? n.rev.n <= d : n.rev.n === d));
+  const d = plan.d, list = onDay(d), bks = bookRows(d), timed = list.filter(t => t.start), rest = list.filter(t => !t.start), L = dayLoad(d), mo = addD(d, -((toD(d).getDay() + 6) % 7)), rv = notes().filter(n => n.rev && (d === today() ? n.rev.n <= d : n.rev.n === d));
   let tl = '';
   if (timed.length) {
     const mins = t => +t.start.slice(0, 2) * 60 + +t.start.slice(3), a = Math.floor(Math.min(...timed.map(mins)) / 60), b = Math.min(24, Math.ceil(Math.max(...timed.map(t => mins(t) + (t.est || 30))) / 60)), H = 64, now = new Date(), nm = now.getHours() * 60 + now.getMinutes();
@@ -62,14 +62,14 @@ function dayHtml() {
   return `<div class="wk">${Array.from({ length: 7 }, (_, i) => { const x = addD(mo, i), l = dayLoad(x); return `<button type="button" data-a="pday:${x}" aria-pressed="${x === d}" class="${x === today() ? 'now' : ''}"><small>${WD[toD(x).getDay()]}</small><b>${toD(x).getDate()}</b><i><s style="width:${l.r}%" class="${l.over ? 'ov' : ''}"></s></i>${goalHit(x) ? hana() : ''}</button>`; }).join('')}</div>
   ${examsOn(d).map(e => `<p class="exam">${ic('flag')}<b>${esc(e.n)}</b> ${esc(e.l)}</p>`).join('')}
   <p class="load"><b>${mdw(d)}</b><span>予定 ${hm(L.l)}／1日の上限 ${hm(L.c)}</span>${L.over ? '<span class="rd">ちょっとつめこみすぎかも</span>' : ''}</p>
-  ${tl}${rest.length ? `<ul class="tasks">${rest.map(t => taskRow(t)).join('')}</ul>` : ''}
+  ${tl}${bks || rest.length ? `<ul class="tasks">${bks}${rest.map(t => taskRow(t)).join('')}</ul>` : ''}
   ${timed.some(t => !t.done) ? `<details class="more"><summary>時間を決めた予定にチェックをつける</summary><ul class="tasks">${timed.map(t => taskRow(t)).join('')}</ul></details>` : timed.length ? `<ul class="tasks">${timed.map(t => taskRow(t)).join('')}</ul>` : ''}
   ${rv.length ? `<button type="button" class="rvrow" data-a="go:review">${ic('review')}<span><b>復習 ${rv.length}こ</b><small>${rv.slice(0, 3).map(n => esc(n.title || '無題')).join('、')}</small></span>${ic('right')}</button>` : ''}
-  ${!list.length ? empty('question', plan.f ? 'この科目の予定はありません。' : 'この日の予定は、まだありません。<br>やることを1つだけ入れてみよう。', btn('sheet:task|', '予定をいれる', 'plus', 'pri')) : ''}`;
+  ${!list.length && !bks ? empty('question', plan.f ? 'この科目の予定はありません。' : 'この日の予定は、まだありません。<br>やることを1つだけ入れてみよう。', btn('sheet:task|', '予定をいれる', 'plus', 'pri')) : ''}`;
 }
 function weekHtml() {
-  const mo = addD(plan.d, -((toD(plan.d).getDay() + 6) % 7)), ds = Array.from({ length: 7 }, (_, i) => addD(mo, i)), sum = ds.reduce((a, d) => a + estSum(onDay(d)), 0), did = ds.reduce((a, d) => a + dayMin(d), 0);
-  return `<p class="load"><b>${md(ds[0])}〜${md(ds[6])}</b><span>予定 ${hm(sum)}／勉強した時間 ${hm(did)}</span></p><div class="week">${ds.map(d => { const l = dayLoad(d); return `<section class="${d === today() ? 'now' : ''}"><button type="button" class="wh" data-a="pday:${d}"><b>${toD(d).getDate()}</b><small>${WD[toD(d).getDay()]}</small>${goalHit(d) ? hana() : ''}<i><s style="width:${l.r}%" class="${l.over ? 'ov' : ''}"></s></i></button><div>${examsOn(d).map(e => `<p class="exam">${esc(e.n)} ${esc(e.l)}</p>`).join('')}${onDay(d).map(t => `<button type="button" class="wt${t.done ? ' done' : ''}" style="--c:${esc(subj(t.sj).c)}" data-a="sheet:task|${t.id}">${t.start ? `<small>${t.start}</small>` : ''}${esc(t.title)}</button>`).join('')}<button type="button" class="wa" data-a="sheet:task||${d}" aria-label="${mdw(d)}に予定をいれる">${ic('plus')}</button></div></section>`; }).join('')}</div>`;
+  const mo = addD(plan.d, -((toD(plan.d).getDay() + 6) % 7)), ds = Array.from({ length: 7 }, (_, i) => addD(mo, i)), sum = ds.reduce((a, d) => a + estSum(onDay(d)) + (plan.f ? 0 : bookMin(d)), 0), did = ds.reduce((a, d) => a + dayMin(d), 0);
+  return `<p class="load"><b>${md(ds[0])}〜${md(ds[6])}</b><span>予定 ${hm(sum)}／勉強した時間 ${hm(did)}</span></p><div class="week">${ds.map(d => { const l = dayLoad(d); return `<section class="${d === today() ? 'now' : ''}"><button type="button" class="wh" data-a="pday:${d}"><b>${toD(d).getDate()}</b><small>${WD[toD(d).getDay()]}</small>${goalHit(d) ? hana() : ''}<i><s style="width:${l.r}%" class="${l.over ? 'ov' : ''}"></s></i></button><div>${examsOn(d).map(e => `<p class="exam">${esc(e.n)} ${esc(e.l)}</p>`).join('')}${(n => n.length ? `<button type="button" class="wt wb" data-a="pday:${d}">${ic('book')}問題集 ${n.length}さつ</button>` : '')(bookDay(d))}${onDay(d).map(t => `<button type="button" class="wt${t.done ? ' done' : ''}" style="--c:${esc(subj(t.sj).c)}" data-a="sheet:task|${t.id}">${t.start ? `<small>${t.start}</small>` : ''}${esc(t.title)}</button>`).join('')}<button type="button" class="wa" data-a="sheet:task||${d}" aria-label="${mdw(d)}に予定をいれる">${ic('plus')}</button></div></section>`; }).join('')}</div>`;
 }
 function monthHtml() {
   const d = toD(plan.d), y = d.getFullYear(), m = d.getMonth(), first = new Date(y, m, 1), pre = (first.getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate(), pf = ymd(first).slice(0, 8);
@@ -79,7 +79,7 @@ function monthHtml() {
 V.plan = {
   html() {
     const od = overdue().length, someday = tasks().filter(t => !t.date && !t.done);
-    return `<header class="hd"><h1>計画</h1>${seg('pmode', plan.mode, [['day', '日'], ['week', '週'], ['month', '月']])}</header>
+    return `<header class="hd"><h1>計画</h1>${seg('pmode', plan.mode, [['day', '日'], ['week', '週'], ['month', '月']])}</header>${planTabs('plan')}
     <div class="bar">${ibtn('pstep:-1', '前へ', 'left')}<button type="button" class="lk" data-a="pday:${today()}">今日</button>${ibtn('pstep:1', '次へ', 'right')}<select id="pfil" data-c="pfil" aria-label="科目でしぼりこむ">${opt([['', 'すべての科目'], ...P().subjects.map(s => [s.id, s.name])], plan.f)}</select>${btn('sheet:task||' + plan.d, 'いれる', 'plus', 'pri')}</div>
     ${od ? `<div class="note red"><p><b>${od}こ</b>が、終わらないまま残っています。</p>${btn('sheet:reflow', 'ふり分ける', 'move')}</div>` : ''}
     <div class="two"><div>${plan.mode === 'day' ? dayHtml() : plan.mode === 'week' ? weekHtml() : monthHtml()}</div>

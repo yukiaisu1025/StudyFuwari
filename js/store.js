@@ -2,7 +2,7 @@
 // いつでもまず端末（IndexedDB）に保存し、Claude のアカウントで開いているときは本人だけの領域にも同期する。
 // ブラウザ版（index.html の <html data-web>）か、Claude の中で動く版か
 const WEB = 'web' in document.documentElement.dataset;
-const COLS = ['me', 'tasks', 'days', 'notes', 'ink', 'mocks', 'decks', 'past'];
+const COLS = ['me', 'tasks', 'days', 'notes', 'ink', 'mocks', 'decks', 'past', 'books', 'pics'];
 const M = {}; COLS.forEach(c => M[c] = new Map());
 const TOMB = {}; COLS.forEach(c => TOMB[c] = new Map());
 const uid = () => Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 7);
@@ -43,9 +43,9 @@ const Store = {
         setTimeout(() => ng(new Error('timeout')), 4000);
       });
       await new Promise((ok, ng) => {
-        const q = this.idb.transaction('kv').objectStore('kv').openCursor();
-        q.onsuccess = () => { const c = q.result; if (!c) return ok(); const col = c.key.split('/')[0]; if (M[col]) this.load(col, c.value); c.continue(); };
-        q.onerror = () => ng(q.error);
+        // img/ には写真の中身（大きい）が入っているので、起動のときは読まない
+        const s = this.idb.transaction('kv').objectStore('kv'), read = (range, next) => { const q = s.openCursor(range); q.onsuccess = () => { const c = q.result; if (!c) return next(); const col = String(c.key).split('/')[0]; if (M[col]) this.load(col, c.value); c.continue(); }; q.onerror = () => ng(q.error); };
+        read(IDBKeyRange.upperBound('img/', true), () => read(IDBKeyRange.lowerBound('img0'), ok));
       });
     } catch (e) { this.idb = null; this.status = 'memory'; }
   },

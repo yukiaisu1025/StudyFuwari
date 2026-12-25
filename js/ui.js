@@ -22,6 +22,7 @@ const IC = {
   eraser: '<path d="M4 15.5l9-10 7 6-7.5 8.5H8zM8.5 10.5l7 6.2M7 20.5h13"/>', hand: '<path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11M11 10.5v-5a1.5 1.5 0 0 1 3 0V11M14 11V7a1.5 1.5 0 0 1 3 0v7c0 4-2 6.5-5.5 6.5-3 0-4.5-1.5-6-4.5L4 13c1-1.5 2.5-1 4 1"/>',
   cards: '<rect x="7.5" y="3.5" width="12.5" height="14" rx="2.5"/><path d="M4.5 7.5v10a3 3 0 0 0 3 3h8.500M11 8.500h5.500M11 12h3.500"/>',
   sound: '<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5zM15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>', eye: '<path d="M2.5 12C6 6.5 18 6.5 21.5 12 18 17.500 6 17.500 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  minus: '<path d="M5 12h14"/>', book: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13.5C7 18 10 18.500 12 20c2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.5zM12 6.5V20"/>', photo: '<path d="M3.5 7.5h4L9 5h6l1.500 2.500h4v12h-17z"/><circle cx="12" cy="13" r="3.6"/>', turn: '<path d="M18.500 12.500a6.500 6.500 0 1 1-2-4.700L19 10M19 4.500V10h-5.500"/>',
   review: '<path d="M5 12a7 7 0 0 1 12-5l2 2M19 4.5V9h-4.5M19 12a7 7 0 0 1-12 5l-2-2M5 19.5V15h4.5"/>', move: '<path d="M4 12h14M13 6.5l5.5 5.5-5.5 5.5"/>', chat: '<path d="M4 5h16v11H11l-4.5 4V16H4z"/>', save: '<path d="M12 4v11M8 11.5l4 4 4-4M5 19.5h14"/>', clear: '<path d="M6 3.5h12v17H6zM9 9l6 6M15 9l-6 6"/>'
 };
 const ic = n => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n].replace(/\.(\d)00\b/g, '.$1')}</svg>`;
@@ -34,6 +35,7 @@ const ibtn = (a, label, i, cls = '') => `<button type="button" class="ib ${cls}"
 const seg = (name, cur, opts) => `<div class="seg" role="group">${opts.map(([v, t]) => `<button type="button" data-a="${name}:${v}" aria-pressed="${v === cur}">${t}</button>`).join('')}</div>`;
 const opt = (list, cur) => list.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(cur ?? '') ? ' selected' : ''}>${esc(t)}</option>`).join('');
 const field = (label, inner, hint = '') => `<label class="fd"><span>${label}</span>${inner}${hint ? `<small>${hint}</small>` : ''}</label>`;
+const rowBtn = (a, i, t, s, cls = '') => `<button type="button" class="rvrow pl ${cls}" data-a="${a}">${ic(i)}<span><b>${t}</b><small>${s}</small></span>${ic('right')}</button>`;
 const bubble = (f, t, cls = '') => `<div class="say ${cls}">${fuwa(f)}<p>${esc(t)}</p></div>`;
 const empty = (f, t, b = '') => `<div class="empty">${fuwa(f)}<p>${t}</p>${b}</div>`;
 

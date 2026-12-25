@@ -22,6 +22,7 @@ function digest() {
 予定の達成(直近14日): ${dn.filter(x => x.done).length}/${dn.length}\n連続: ${streak()}日\n志望校: ${targets().map((x, i) => x && `第${i + 1}志望 ${x.n} ${x.dept || ''} 目標偏差値${x.dv ?? '未入力'} 入試日 ${(x.exams || []).map(e => `${e.l}${e.d}`).join('・') || '未入力'}`).filter(Boolean).join(' / ') || '未登録'}
 模試: ${mocks().slice(-3).map(m => `${m.date} ${m.dv}${Object.entries(m.sub || {}).map(([k, v]) => ` ${k}${v}`).join('')}`).join(' / ') || 'なし'}
 過去問(新しい順): ${pasts().slice(-6).reverse().map(x => `${x.sc} ${x.y}年度 ${x.sj} ${x.pt}/${x.full}${x.line !== null && x.line !== undefined ? ` 合格ライン${x.line}` : ''}`).join(' / ') || 'なし'}
+問題集(1日の量はアプリが毎日計算して、予定とは別に出す): ${books().filter(b => !bFin(b)).slice(0, 12).map(b => `${b.name.slice(0, 30)} ${id(b.sj)} のこり${bAll(b) - bDone(b)}${b.un} ${b.by}まで 1日${Object.values(bPlan(b))[0] || 0}${b.un}(約${Math.round((Object.values(bPlan(b))[0] || 0) * b.mn)}分)`).join(' / ') || 'なし'}
 今日の復習: ノート${dueNotes().length}こ・暗記カード${dueCn()}枚、苦手タグのノートがある科目やタグ: ${allTags().slice(0, 8).map(x => x[0]).join('、') || 'なし'}
 残っている予定(id|科目|題|分|日|大切さ1-3|しめきり):\n${T1.map(x => `${x.id}|${id(x.sj)}|${x.title.slice(0, 40)}|${x.est || 0}|${x.date || '未定'}|${x.pr || 2}|${x.due || ''}`).join('\n') || 'なし'}`;
 }
@@ -29,7 +30,7 @@ const RULE = 'あなたは「フワリン」。中学生・高校生の勉強を
 
 // ---- AIへのたのみ方と、返事の読みとり（Claude版とブラウザ版で同じものを使う） ----
 const advAsk = () => `${RULE}\n\n次の記録を分析して、300〜450字で書いてください。順番は、(1)よくできているところ1つ (2)いま一番効きそうな改善1つと、その理由になる数字 (3)明日からの3日間でやることを、科目・内容・分数つきで3つまで。段落は空行で分ける。\n\n記録:\n${digest()}`;
-const optAsk = () => { const t = today(), end = addD(t, 13); return `${RULE}\n\n次の記録をもとに、${t}から${end}までの予定を組みなおしてください。\n守ること: 1日の合計は、その曜日の上限まで（今日はもう勉強した${dayMin(t)}分を引く）。しめきりをこえない。大切さ3と、足りていない科目を先に。同じ科目ばかりの日を作らない。入試が近い学校の対策を優先。変えなくてよいものは入れない。新しく足す予定は、記録から必要だとわかるものだけ5こまで。\nJSONだけを返す: {"summary":"ねらいを100字以内で","moves":[{"id":"残っている予定のid","date":"YYYY-MM-DD","why":"25字以内"}],"add":[{"title":"30字以内","subject":"科目名","minutes":25,"date":"YYYY-MM-DD","why":"25字以内"}]}\n科目名は次から選ぶ: ${P().subjects.map(s => s.name).join('、')}\n\n記録:\n${digest()}`; };
+const optAsk = () => { const t = today(), end = addD(t, 13); return `${RULE}\n\n次の記録をもとに、${t}から${end}までの予定を組みなおしてください。\n守ること: 1日の合計は、その曜日の上限まで（今日はもう勉強した${dayMin(t)}分と、問題集の1日の分を引く）。しめきりをこえない。大切さ3と、足りていない科目を先に。同じ科目ばかりの日を作らない。入試が近い学校の対策を優先。変えなくてよいものは入れない。新しく足す予定は、記録から必要だとわかるものだけ5こまで。\nJSONだけを返す: {"summary":"ねらいを100字以内で","moves":[{"id":"残っている予定のid","date":"YYYY-MM-DD","why":"25字以内"}],"add":[{"title":"30字以内","subject":"科目名","minutes":25,"date":"YYYY-MM-DD","why":"25字以内"}]}\n科目名は次から選ぶ: ${P().subjects.map(s => s.name).join('、')}\n\n記録:\n${digest()}`; };
 const chatAsk = () => `${RULE}\n相談にのってください。1回の返事は200字くらいまで。記録が役に立つときだけ使う。\n\n記録:\n${digest()}`;
 const lookAsk = (n, dept, web) => { const y = +today().slice(0, 4) + (+today().slice(5, 7) > 3 ? 1 : 0); return `日本の学校「${n}」${dept ? `の「${dept}」` : ''}${dr.p ? `（${PREF[dr.p]}）` : ''}について、${web ? 'ウェブで調べて' : '知っている範囲で'}次をまとめてください。(1)入学のための偏差値の目安（合格の目安。複数あれば代表的な値1つ）(2)${y}年度（${y}年春入学）の一般入試などの試験日。確かめられないものは入れない。推測で日付を作らない。\nJSONだけを返す: {"dv":数値かnull,"dvNote":"どこの値か、幅など40字以内","exams":[{"l":"入試の名前15字以内","d":"YYYY-MM-DD"}],"src":[{"t":"ページ名","u":"https://..."}]}`; };
 function takeOpt(r) {
@@ -67,7 +68,7 @@ SH.aiask = arg => {
   return { title, cls: 'tall', html: `<ol class="stp"><li><b>聞く文をコピーする</b>${btn('aicopy', '文をコピー', 'note', 'pri')}<details><summary>どんな文か見る</summary><textarea id="aiT" rows="8" readonly aria-label="AIに送る文">${esc(text)}</textarea></details></li>
     <li><b>いつも使っているAIアプリに貼って送る</b>${h3 ? '' : '<p class="mut">返事はAIアプリで読んでね。そのまま続けて話せます。</p>'}</li>
     ${h3 ? `<li><b>${h3}</b><textarea id="aiR" rows="4" placeholder="AIの返事" aria-label="AIの返事"></textarea><p class="mut">${tip}</p><div class="act l">${btn('airead:' + k, '返事を読みこむ', 'check', 'pri')}</div></li>` : ''}</ol>
-    <p class="mut">この文には、学年・勉強時間・予定の題・志望校・模試・過去問・ノートのタグが入ります。名前とノートの中身は入りません。AIアプリには年齢の決まりがあるので、はじめて使うときはおうちの人とたしかめてね。</p>` };
+    <p class="mut">この文には、学年・勉強時間・予定の題・問題集の名前・志望校・模試・過去問・ノートのタグが入ります。名前とノートの中身は入りません。AIアプリには年齢の決まりがあるので、はじめて使うときはおうちの人とたしかめてね。</p>` };
 };
 A.aicopy = async () => { const t = $('#aiT'); if (await copyText(t.value)) toast('コピーしました。AIアプリに貼ってね'); else { t.closest('details').open = true; t.select(); toast('下の文を、長押しでコピーしてね'); } };
 A.airead = (e, k) => {

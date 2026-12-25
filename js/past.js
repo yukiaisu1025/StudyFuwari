@@ -17,7 +17,7 @@ V.past = {
   tab: 'school',
   html() {
     const l = pastSchools();
-    return `<header class="hd">${ibtn('go:school', '志望校へ', 'left')}<h1>過去問の記録</h1>${btn('padd:', '記録する', 'plus', 'pri')}</header>
+    return `<header class="hd">${ibtn('go:school', '志望校へ', 'left')}<h1>過去問の記録</h1>${btn('padd:', '記録する', 'plus', 'pri')}</header>${rowBtn('go:exam', 'timer', '本番タイマーでとく', '試験時間と、大問ごとの時間配分をはかります')}
     ${l.length ? l.map(pastTable).join('') + `<p class="mut src">数字は、いちばん新しい回の得点率です。合格ラインをこえると、はなまるがつきます。</p>` : empty('fight', '過去問をといたら、得点を入れてみよう。<br>年度と科目の表になって、合格ラインとのさが見えます。', btn('padd:', '最初の1回を記録する', 'plus', 'pri'))}`;
   }
 };
@@ -41,6 +41,6 @@ A.pfsc = (e, n) => { $('#pfS').value = n; };
 F.past = (f, o) => {
   const pt = num(o.pt), full = num(o.full), line = o.line.trim() ? num(o.line) : null, sc = o.sc.replace(/\|/g, ' ').trim();
   if (!sc) return; if (full === null || full <= 0 || full > 9999) { toast('満点をたしかめてね'); return; } if (pt === null || pt < 0 || pt > full) { toast('得点は、0から満点までで入れてね'); return; } if (o.line.trim() && (line === null || line < 0 || line > full)) { toast('合格ラインをたしかめてね'); return; } if (!isDate(o.d) || o.d > today()) { toast('日にちをたしかめてね'); return; }
-  const old = o.id && M.past.get(o.id); Store.put('past', { id: old ? old.id : uid(), sc, y: +o.y, sj: o.sj, pt, full, line, d: o.d, memo: o.memo.trim(), at: old?.at || Date.now() }); closeSheet(); if (view !== 'past') go('past'); toast(old ? 'なおしました' : line !== null && pt >= line ? '合格ラインをこえた！ はなまる！' : `${Math.round(pt / full * 100)}％で記録しました`);
+  const old = o.id && M.past.get(o.id); Store.put('past', { id: old ? old.id : uid(), sc, y: +o.y, sj: o.sj, pt, full, line, d: o.d, memo: o.memo.trim(), at: old?.at || Date.now() }); closeSheet(); if (view === 'exam' && X.fin) { X = X0(); saveX(); } if (view !== 'past') go('past'); toast(old ? 'なおしました' : line !== null && pt >= line ? '合格ラインをこえた！ はなまる！' : `${Math.round(pt / full * 100)}％で記録しました`);
 };
 A.pdel = (e, id) => { const x = clone(M.past.get(id)); Store.del('past', id); closeSheet(); toast('記録を消しました', () => Store.put('past', x)); };
