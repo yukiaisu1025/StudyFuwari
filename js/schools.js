@@ -29,7 +29,7 @@ function tcard(t, i) {
     ${t.exams?.length ? `<ul class="ex">${[...t.exams].sort((a, b) => a.d < b.d ? -1 : 1).map(x => `<li class="${x.d < today() ? 'past' : ''}">${x.d < today() ? hana('mini') : ic('flag')}<b>${isDate(x.d) ? mdw(x.d) : '日にち未定'}</b><span>${esc(x.l)}</span></li>`).join('')}</ul>` : '<p class="mut">入試日がまだ入っていません。</p>'}
     ${t.memo ? `<p class="bd">${esc(t.memo)}</p>` : ''}<div class="act">${i ? btn('tup:' + i, `第${i}志望にする`, 'move', 'gh') : ''}${btn('sheet:tform|' + i, 'なおす', 'edit')}</div></section>`;
 }
-const chartW = () => { const w = $('#view').clientWidth; return Math.max(290, Math.min(860, w - (innerWidth < 900 ? 32 : 80))); };
+const chartW = () => { const w = $('#view').clientWidth; return Math.max(290, Math.min(860, w - 32)); };
 const SJX = u => u ? ['英語', '数学', '国語', '理科', '地歴公民', '情報'] : ['国語', '数学', '英語', '理科', '社会'];
 function mockChart() {
   const ms = mocks(); if (!ms.length) return empty('question', 'まだ模試の記録がありません。<br>1つ入れると、志望校とのさが見えます。', btn('sheet:mock|', '模試を入れる', 'plus', 'pri'));
