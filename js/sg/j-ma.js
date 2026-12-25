@@ -501,7 +501,7 @@
     if (kd[0] !== '同位角') gp = R.pick(['lr', 'll']); // interior at top line (below ℓ)
     const xp = kd[1](gp);
     const xv = val(xp), gv = val(gp);
-    return Q({ tag: '平行線と角', q: `右の図で ℓ ∥ m のとき、∠x の大きさを求めなさい。`, fig: { t: 'par', th, marks: [{ l: 0, pos: gp, label: gv + '°' }, { l: 1, pos: xp, label: 'x' }] }, a: xv + '°', acc: [String(xv)], ch: uniq([180 - xv, xv + 10, 90 - Math.abs(90 - xv) + 20].filter(v => v !== xv && v > 0)).map(v => v + '°'), hint: kd[0] === '同側内角' ? '平行線の同じ側の内角の和は 180° だよ…' : `平行線の${kd[0]}は等しいよ…`, exp: kd[0] === '同側内角' ? `${gv}° と x は和が 180° → x = ${xv}°` : `平行線の${kd[0]}は等しいので x = ${xv}°（${xv === gv ? '' : '一直線は 180° も使うよ'}）` });
+    return Q({ tag: '平行線と角', q: `右の図で ℓ ∥ m のとき、∠x の大きさを求めなさい。`, fig: { t: 'par', th, marks: [{ l: 0, pos: gp, label: gv + '°' }, { l: 1, pos: xp, label: 'x' }] }, a: xv + '°', acc: [String(xv)], ch: uniq([180 - xv, xv + 10, 90 - Math.abs(90 - xv) + 20].filter(v => v !== xv && v > 0)).map(v => v + '°'), hint: kd[0] === '同側内角' ? '平行線の同じ側の内角の和は 180° だよ…' : `平行線の${kd[0]}は等しいよ…`, exp: kd[0] === '同側内角' ? `${gv}° と x は和が 180° → x = ${xv}°` : `平行線の${kd[0]}は等しいので x = ${xv}°${xv === gv ? '' : '（一直線は 180° も使うよ）'}` });
   }
   const PROOFS = [
     { fig: { t: 'poly', P: { A: [130, 20], B: [30, 120], C: [130, 220], D: [230, 120] }, S: ['AB', 'BC', 'CD', 'DA', 'AC'], T: { AB: 1, AD: 1, BC: 2, DC: 2 } },

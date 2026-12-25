@@ -81,7 +81,7 @@ V.unit = {
     <div class="unt"><section><div class="urk">${b === null ? `${fuwa(u.les ? 'smile' : 'fight')}<p>${u.les ? 'はじめての単元は、まず解説をさっと読むのがおすすめ。' : ls ? '会話や放送を聞いて答えるテスト。音を出せるところでね。' : 'まずは10問、ためしにといてみよう。'}</p>` : `${rkb(b, 'big')}<div><p>いちばんいい記録<b>${b}点</b></p><div class="uhs" role="img" aria-label="これまでの点数：${h.map(x => x[1]).join('、')}">${h.map(x => `<i style="height:${Math.max(6, x[1])}%"><small>${x[1]}</small></i>`).join('')}</div></div>`}</div>
     <div class="act l">${u.les ? btn('les:' + u.id, `解説を読む（${u.les}枚）`, 'book', b === null ? 'pri big' : 'big') : ''}${btn('qgo:' + u.id, 'スタディーズをはじめる', 'edit', u.les && b === null ? 'big' : 'pri big')}</div>
     <div class="uop"><div><span>問題の数</span>${seg('qn', String(s.n), [['5', '5問'], ['10', '10問'], ['20', '20問']])}</div>${ls ? '' : `<label class="sw"><input type="checkbox" id="q-ch" data-c="qch"${s.ch ? ' checked' : ''}><span>えらんで答える問題だけにする</span></label>`}</div></section>
-    <section>${w.length + wa.length ? `<h2>まちがえた問題</h2><p class="mut">${w.length + wa.length}問あります。1日後・3日後・7日後に出しなおして、${WSTEP}回できたら卒業です。</p><div class="act l">${btn('qwr:' + u.id, due ? `今日の${due}問を復習` : 'いま、ときなおす', 'review', due ? 'pri' : '')}</div>` : ''}
+    <section>${w.length + wa.length ? `<h2>まちがえた問題</h2><p class="mut">${w.length + wa.length}問あります。1日後・3日後・7日後に出しなおして、${WSTEP}回できたら卒業です。</p><div class="act l">${btn('qwr:' + u.id, `フワリンに教える${due ? `（今日の${due}問）` : ''}`, 'review', due ? 'pri' : '')}</div>` : ''}
     ${u.adv ? `<h2>応用</h2>${open ? `<div class="uad">${rkb(ab)}<p>自分で書いて答える、${ADVN}問の応用問題。</p>${btn('qgo:' + u.id + '@adv', '応用に挑戦', 'flag')}</div>` : `<p class="mut">B（70点）以上をとると、応用問題${ADVN}問に挑戦できます。</p>`}` : ''}
     <h2>計画に入れる</h2><p class="mut">やり終わると、自動でチェックがつきます。</p><div class="qd">${[[0, '今日'], [1, '明日'], [3, '3日後'], [7, '1週間後']].map(([n, t]) => `<button type="button" data-a="uplan:${n}">${t}</button>`).join('')}</div></section></div>`;
   }
@@ -115,7 +115,7 @@ A.lmv = (e, n) => { const l = SG.LESSONS[lr.id].length, i = lr.i + +n; if (i < 0
 let qz = null;
 const qItem = () => qz?.it[qz.i], qOf = it => SG.byId(it.id), qBusy = () => qz && !qz.fin;
 const qSaved = () => { if (Store.demo) return null; if (qBusy()) return qz.it[qz.i]?.done && qz.i + 1 >= qz.it.length ? null : { name: qz.name, i: qz.i + (qItem().done ? 1 : 0), n: qz.it.length }; try { const o = JSON.parse(localStorage.getItem(QKEY) || 'null'); return o?.v === 1 && Array.isArray(o.it) && o.it.every(x => UN.has(x.id.split('@')[0].replace(/-\d+$/, ''))) && Date.now() - o.at < 7 * 864e5 ? { ...o, n: o.it.length } : null; } catch (e) { return null; } };
-const qSave = () => { if (Store.demo) return; try { if (!qBusy()) localStorage.removeItem(QKEY); else localStorage.setItem(QKEY, JSON.stringify({ v: 1, at: Date.now(), key: qz.key, name: qz.name, i: qz.i, it: qz.it.map(({ id, m, o, ok, hint, rv, done }) => ({ id, m, o, ok, hint, rv, done })) })); } catch (e) { } };
+const qSave = () => { if (Store.demo) return; try { if (!qBusy()) localStorage.removeItem(QKEY); else localStorage.setItem(QKEY, JSON.stringify({ v: 1, at: Date.now(), key: qz.key, name: qz.name, i: qz.i, tc: qz.tc, it: qz.it.map(({ id, m, o, ok, hint, rv, done, fw, fg, me, wd, j, tn }) => ({ id, m, o, ok, hint, rv, done, fw, fg, me, wd, j, tn })) })); } catch (e) { } };
 const nz = (q, c) => SG.norm(SG.ascii(String(c)), q.inp || 'math');
 // えらぶ問題の、まちがいの選択肢を3つにそろえる（順番がちがうだけの、正しい答えと同じ意味のものは入れない）
 function others(q) {
@@ -136,7 +136,7 @@ function qMake(k) {
   const main = []; let es = 0; for (const q of mix(bank).sort((a, b) => seen.has(num(a)) - seen.has(num(b)))) { if (main.length >= s.n - rev.length) break; const key = SG.qKey(q); if (used.has(key) || (only && (q.w === 'fill' || q.w === 'essay' || (!q.w && others(q).length < 2))) || (q.w === 'essay' && es)) continue; used.add(key); if (q.w === 'essay') es++; main.push(q); }
   return [...main.map(q => qMode(q, only)), ...rev.map(q => ({ ...qMode(q, only), rv: 1 }))];
 }
-const qOpen = (key, name, it) => { if (!it.length) { toast('出せる問題がありませんでした'); return; } qz = { key, name, it, i: 0, sec: 0, at: Date.now(), last: Date.now() }; qSave(); go('quiz'); };
+const qOpen = (key, name, it, x = {}) => { if (!it.length) { toast('出せる問題がありませんでした'); return; } qz = { ...x, key, name, it, i: 0, sec: 0, at: Date.now(), last: Date.now() }; qSave(); go('quiz'); };
 const qName = k => uOf(k).name + (isAdv(k) ? '（応用）' : '');
 // とちゅうの回があるときは、消してよいか先に聞く
 let qnext = null;
@@ -145,11 +145,11 @@ SH.qover = () => { const s = qSaved(); return s && { title: 'とちゅうの問�
 A.qover = () => { const f = qnext; qnext = null; closeSheet(); f?.(); };
 A.qgo = (e, k) => { if (uOf(k)) qNew(() => withSG([k], () => qOpen(k, qName(k), qMake(k)))); };
 const qRev = (ids, key, name) => withSG([...new Set(ids.map(q => qsp(q)[0]))], () => qOpen(key, name, ids.map(i => SG.byId(i)).filter(Boolean).map(q => ({ ...qMode(q, false), rv: 1 }))));
-A.qwr = (e, id) => { const t = today(), all = [...wrongs(id), ...wrongs(id + '@adv')], due = all.filter(q => { const [k, i] = qsp(q); return sdoc(k).w[i].n <= t; }); qNew(() => qRev(mix(due.length ? due : all).slice(0, 20), 'rv:' + id, `${UN.get(id).name}の復習`)); };
-A.qdue = () => { const l = dueQ().slice(0, 20); if (l.length) qNew(() => qRev(mix(l), 'rv', 'まちがえた問題の復習')); };
+A.qdp = () => {   // ふつうにとく（フワリンに教えるほうは js/teach.js）
+  const l = dueQ().slice(0, 20); if (l.length) qNew(() => qRev(mix(l), 'rv', 'まちがえた問題の復習')); };
 A.qback = () => {
   closeSheet(); if (qBusy() && qz.it.some(x => x.done)) { if (qItem().done) qStep(); qz.last = Date.now(); if (qBusy()) go('quiz'); return; }
-  const s = qSaved(); if (!s) { draw(); return; } withSG([...new Set(s.it.map(x => qsp(x.id)[0]))], () => { const it = s.it.filter(x => SG.byId(x.id)), i = it.findIndex(x => !x.done); if (i < 0) { qz = null; qSave(); draw(); return; } qz = { key: s.key, name: s.name, it, i, sec: 0, at: Date.now(), last: Date.now() }; go('quiz'); });
+  const s = qSaved(); if (!s) { draw(); return; } withSG([...new Set(s.it.map(x => qsp(x.id)[0]))], () => { const it = s.it.filter(x => SG.byId(x.id)), i = it.findIndex(x => !x.done); if (i < 0) { qz = null; qSave(); draw(); return; } qz = { key: s.key, name: s.name, tc: s.tc, it, i, sec: 0, at: Date.now(), last: Date.now() }; go('quiz'); });
 };
 const qBeat = () => { const n = Date.now(); qz.sec += Math.min(180, Math.max(0, (n - qz.last) / 1000)); qz.last = n; };
 const qLog = () => { if (T.run || X?.run) qz.sec = 0; if (qz.sec >= 60) { const k = qz.key.replace(/^rv:?/, ''), u = uOf(k) || uOf(qsp(qz.it[0].id)[0]); addLog(u.sj, qz.sec, qz.at, 's', k && u ? 'u:' + u.id : ''); qz.log = (qz.log || 0) + qz.sec / 60; qz.lsj = u.sj; qz.sec = 0; qz.at = Date.now(); } };
@@ -164,7 +164,7 @@ const kbd = b => (b.inp === 'num' && [b.a, ...(b.acc || [])].every(a => /^[\d.,]
 const enT = q => uOf(qsp(q.id)[0]).sj === 'en';
 function qArea(it, q) {
   const off = it.done ? ' disabled' : '';
-  if (it.m === 'ch') return `<div class="ops">${it.o.map((c, i) => `<button type="button" data-a="qpick:${i}" class="${!it.done ? '' : c === String(q.a) ? 'ok' : c === it.u ? 'ng' : 'off'}"${off}><span>${fm(withU(q, c))}</span>${it.done && c === String(q.a) ? hana('mini') : ''}</button>`).join('')}</div>`;
+  if (it.m === 'ch') return `<div class="ops">${it.o.map((c, i) => `<button type="button" data-a="qpick:${i}" class="${!it.fg && it.fw && c === it.fw ? 'out' : !it.done ? '' : c === String(q.a) ? 'ok' : c === it.u ? 'ng' : 'off'}"${!it.fg && it.fw && c === it.fw ? ' disabled' : off}><span>${fm(withU(q, c))}</span>${it.done && c === String(q.a) ? hana('mini') : ''}</button>`).join('')}</div>`;
   if (it.m === 'or') { const p = it.p || (it.p = []); return `<div class="ora${q.sep ? ' sq' : ''}" aria-label="ならべたところ">${p.length ? p.map((t, k) => `<button type="button" data-a="qun:${k}"${off}>${esc(it.o[t])}</button>`).join(q.sep ? '<i>→</i>' : '') : `<span class="mut">${q.sep ? '古い順にタップしてね' : (q.extra || []).length ? `下の語をタップしてならべてね（使わない語が${q.extra.length}つ）` : '下の語をタップしてならべてね'}</span>`}</div>${it.done ? '' : `<div class="orp">${it.o.map((t, k) => `<button type="button" data-a="qput:${k}"${p.includes(k) ? ' disabled' : ''}>${esc(t)}</button>`).join('')}</div>`}`; }
   if (it.m === 'es') { const c = SG.essay.counts(it.u || ''); return `<textarea id="qA" data-q="es" rows="7" placeholder="ここに英語で書いてね" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false" aria-label="英作文"${off}>${esc(it.u || '')}</textarea><p class="mut" id="qC" aria-live="polite">${c.w}語・${c.s}文</p>`; }
   if (it.m === 'ls') return lsArea(it, q);
@@ -177,44 +177,45 @@ function keysHtml(q) { const v = [...new Set((SG.plain(q.a).match(/[a-z]/g) || [
 const figFill = (it, q) => `<div class="fig"><div class="fwr${q.fig.t === 'map' ? '' : ' sm'}">${SG.fig.render(q.fig)}${SG.fig.spots(q.fig).map(p => { const j = q.blanks.findIndex(b => b.k === p.k); return `<label class="fsp ${it.done ? it.r[j] ? 'ok' : 'ng' : ''}" style="left:${p.x.toFixed(2)}%;top:${p.y.toFixed(2)}%"><b>${esc(p.k)}</b><input class="fbx" data-k="${esc(p.k)}" data-q="fi" value="${esc(it.v?.[p.k] || '')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-label="（${esc(p.k)}）の答え"${it.done ? ' disabled' : ''}></label>`; }).join('')}</div></div>`;
 const OKT = [['sparkle', '正解！'], ['grin', 'すごい！'], ['smile', 'その調子！'], ['wink', 'ばっちり！']], NGT = [['sad', 'おしい！'], ['fight', 'だいじょうぶ！'], ['shy', 'ドンマイ！']];
 function qBack(it, q) {
-  const [f, t] = (it.ok ? OKT : NGT)[qz.i % (it.ok ? 4 : 3)]; let b = '';
+  const h = tHead(it), t = h ? h[0] : (it.ok ? OKT : NGT)[qz.i % (it.ok ? 4 : 3)][1], old = !it.ok && tcHint(it.id); let b = '';
   if (it.m === 'fi') b = `<ul class="flr">${q.blanks.map((x, j) => `<li class="${it.r[j] ? 'ok' : 'ng'}">${ic(it.r[j] ? 'check' : 'x')}<span><b>（${esc(x.k)}）${esc(x.a)}${esc(x.un || '')}</b>${it.r[j] ? '' : `<small>きみの答え：${esc(it.v[x.k])}</small>`}</span></li>`).join('')}</ul>`;
   else if (it.m === 'ls') b = `<ul class="flr">${q.qs.map((s, j) => `<li class="${it.r[j] ? 'ok' : 'ng'}">${ic(it.r[j] ? 'check' : 'x')}<span>${s.ask ? `<small>${esc(s.ask)}</small>` : ''}<b>${esc(SG.listen.chName(s, s.a))}</b>${it.r[j] ? '' : `<small>きみの答え：${esc(SG.listen.chName(s, it.v[j]))}</small>`}${s.exp ? `<span class="ex">${fm(s.exp)}</span>` : ''}</span></li>`).join('')}</ul><details class="scr"><summary>放送文を見る</summary>${scriptHtml(q)}</details>`;
   else if (it.m === 'es') { const g = it.g || (it.g = SG.essay.grade(q, it.u)); b = `<p>正確さ<b class="big">${g.acc}%</b><small>（80%以上で、条件もぜんぶできたら正解）</small></p><ul class="flr">${g.conds.map(c => `<li class="${c.ok ? 'ok' : 'ng'}">${ic(c.ok ? 'check' : 'x')}<span>${esc(c.label)}<small>${esc(c.detail)}</small></span></li>`).join('')}</ul>${g.issues.length ? `<p class="mt"><b>直したいところ</b></p><ul class="iss">${g.issues.map(x => `<li>${x.s ? `<b>${esc(x.s)}</b>` : ''}${esc(x.m)}</li>`).join('')}</ul>` : ''}<p class="mt"><b>書き方の例</b></p><p class="psg en">${fm(q.a)}</p>`; }
-  else if (!it.ok) b = `<p>正しい答え<b class="big">${fm(withU(q, q.a))}</b></p>${it.m !== 'ch' && it.u ? `<p class="mut">きみの答え：${esc(it.u)}</p>` : ''}`;
-  return `<section class="fb ${it.ok ? 'ok' : 'ng'}" role="status"><h2>${it.ok ? hana() : ''}${t}</h2>${b}${q.exp && it.m !== 'ls' ? `<div class="ex">${fm(q.exp)}</div>` : ''}${it.ok ? '' : `<div class="act l">${it.m === 'ls' ? '' : btn('sheet:why', 'AIにくわしく聞く', 'ai')}</div><p class="mut">この問題は、明日もう一度出します。</p>`}</section>`;
+  else if (!it.ok) b = `<p>正しい答え<b class="big">${fm(withU(q, q.a))}</b></p>${it.m !== 'ch' && it.u && it.u !== it.fw ? `<p class="mut">きみの答え：${esc(it.u)}</p>` : ''}`;
+  return `<section class="fb ${it.ok ? 'ok' : 'ng'}" role="status"><h2>${it.ok ? hana() : ''}${t}</h2>${h?.[1] ? `<p class="tme">${h[1]}</p>` : ''}${b}${old ? `<p class="mut">${esc(old)}</p>` : ''}${q.exp && it.m !== 'ls' ? `<div class="ex">${fm(q.exp)}</div>` : ''}${it.ok ? '' : `<div class="act l">${it.m === 'ls' ? '' : btn('sheet:why', 'AIにくわしく聞く', 'ai')}</div><p class="mut">${canFw(q) ? '明日、フワリンが同じところでまちがえます。「復習」で教えてあげてね。' : 'この問題は、明日もう一度出します。'}</p>`}</section>`;
 }
 V.quiz = {
   tab: 'learn', still: () => true,
   html() {
     if (!qz || (!qz.fin && !SGL.has([...new Set(qz.it.map(x => qsp(x.id)[0]))]))) { setTimeout(() => go('learn')); return ''; }
     if (qz.fin) return qEnd();
-    const it = qItem(), q = qOf(it), k = qsp(it.id)[0], u = uOf(k), n = qz.it.length;
+    const it = qItem(), q = qOf(it), k = qsp(it.id)[0], u = uOf(k), n = qz.it.length, tw = tWait(it);
     return `<header class="hd">${ibtn('qquit', 'やめる', 'x')}<div class="cpr"><i><s style="width:${(qz.i + (it.done ? 1 : 0)) / n * 100}%"></s></i><b>${qz.i + 1}／${n}</b></div></header>
-    <p class="gk qmt">${chip(u.sj)}<span>${esc(q.tag || u.name)}</span>${(q.tag || '').includes(MN[it.m]) ? '' : `<span>${MN[it.m]}</span>`}${it.rv ? '<span class="rd">復習</span>' : ''}</p>
+    <p class="gk qmt">${chip(u.sj)}<span>${esc(q.tag || u.name)}</span>${tw ? '<span>丸つけ</span>' : (q.tag || '').includes(MN[it.m]) || it.fg ? '' : `<span>${MN[it.m]}</span>`}${it.rv ? '<span class="rd">復習</span>' : ''}</p>
     <section class="qc${it.done ? it.ok ? ' ok' : ' ng' : ''}">${q.passage ? `<div class="psg${enT(q) ? ' en' : ''}" tabindex="0">${fm(q.passage)}</div>` : ''}<div class="qt">${fm(q.fig ? q.q.replace(/右の(?=図|表|グラフ|地図)/g, '下の') : q.q)}</div>${it.m === 'fi' && q.fig ? figFill(it, q) : q.fig ? `<div class="fig">${SG.fig.render(q.fig)}</div>` : ''}</section>
-    ${qArea(it, q)}
-    ${it.hint && !it.done ? bubble('question', fline(q.hint || 'まずは、問題文をゆっくり読んでみよう。'), 'sm') : ''}
-    ${it.done ? qBack(it, q) : ''}
-    <div class="qft">${it.done ? btn('qnext', qz.i + 1 >= n ? '結果を見る' : 'つぎの問題', 'right', 'pri big') : `${btn('qhint', 'ヒント', 'bulb', it.hint ? 'off' : '')}${it.m === 'ch' ? btn('qskip', 'わからない', '') : btn('qans', it.m === 'es' ? '採点する' : '答える', 'check', 'pri big')}`}</div>`;
+    ${tPaper(it, q)}
+    ${tw || (it.done && it.fw && (it.fg || it.u === it.fw)) ? '' : qArea(it, q)}
+    ${it.hint && !it.done ? bubble('question', tcHint(it.id) || fline(q.hint || 'まずは、問題文をゆっくり読んでみよう。'), 'sm') : ''}
+    ${it.done ? qBack(it, q) + tTip(it) : ''}
+    <div class="qft${tw ? ' tw' : ''}">${tw ? tFoot() : it.done ? btn('qnext', qz.i + 1 >= n ? '結果を見る' : 'つぎの問題', 'right', 'pri big') : `${btn('qhint', 'ヒント', 'bulb', it.hint ? 'off' : '')}${it.m === 'ch' ? btn('qskip', 'わからない', '') : btn('qans', it.m === 'es' ? '採点する' : '答える', 'check', 'pri big')}`}</div>`;
   },
   init(m) {
-    const it = qItem(); if (!it || qz.fin) return; const f = m.querySelector('#qA') || m.querySelector('.fbx'); if (f && !it.done && matchMedia('(hover:hover) and (pointer:fine)').matches) f.focus({ preventScroll: true });
-    m.oninput = e => { const t = e.target, k = t.dataset.q; if (!k) return; if (k === 'fi') (it.v ||= {})[t.dataset.k] = t.value; else it.u = t.value; if (k === 'es') { const c = SG.essay.counts(t.value); $('#qC').textContent = `${c.w}語・${c.s}文`; } };
-    m.onkeydown = e => { if (e.key !== 'Enter' || e.isComposing || !['in', 'fi'].includes(e.target.dataset.q)) return; e.preventDefault(); const l = $$('.fbx', m), i = l.indexOf(e.target), nx = i < 0 ? null : [...l.slice(i + 1), ...l.slice(0, i)].find(x => !x.value.trim()); nx ? nx.focus() : A.qans(); };
+    const it = qItem(); if (!it || qz.fin) return; let tz; m.onchange = e => { if (e.target.id === 'tcT') tSave(it); }; const f = m.querySelector('#qA') || m.querySelector('.fbx'); if (f && !it.done && matchMedia('(hover:hover) and (pointer:fine)').matches) f.focus({ preventScroll: true });
+    m.oninput = e => { const t = e.target, k = t.dataset.q; if (!k) return; if (k === 'tc') { it.tt = t.value; clearTimeout(tz); tz = setTimeout(() => tSave(it), 600); return; } if (k === 'fi') (it.v ||= {})[t.dataset.k] = t.value; else it.u = t.value; if (k === 'es') { const c = SG.essay.counts(t.value); $('#qC').textContent = `${c.w}語・${c.s}文`; } };
+    m.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && e.target.id === 'tcT') { e.preventDefault(); e.target.blur(); return; } if (e.key !== 'Enter' || e.isComposing || !['in', 'fi'].includes(e.target.dataset.q)) return; e.preventDefault(); const l = $$('.fbx', m), i = l.indexOf(e.target), nx = i < 0 ? null : [...l.slice(i + 1), ...l.slice(0, i)].find(x => !x.value.trim()); nx ? nx.focus() : A.qans(); };
   },
-  leave() { const m = $('#view'); m.oninput = m.onkeydown = null; Lsn.stop(); if (!qBusy()) return; qBeat(); if (qz.it.every(x => x.done)) qFin(); else { qLog(); if (qz.dirty) qSync(); qSave(); } }
+  leave() { const m = $('#view'); m.oninput = m.onkeydown = m.onchange = null; Lsn.stop(); if (!qBusy()) return; tSave(qItem()); qBeat(); if (qz.it.every(x => x.done)) qFin(); else { qLog(); if (qz.dirty) qSync(); qSave(); } }
 };
 const qSync = () => { [...new Set(qz.it.map(x => qsp(x.id)[0]))].forEach(k => { const d = k.replace('@', '_'); if (M.study.has(d)) Store.queue('study', d); }); qz.dirty = false; };
 // 答えたら、すぐに記録する（とちゅうでやめても、まちがえた問題は残る）
 function qMark(it, u, ok) {
   if (it.done) return; qBeat(); Lsn.stop(); it.done = 1; it.u = u; it.ok = ok ? 1 : 0; const [k, i] = qsp(it.id), d = clone(sdoc(k)), t = today(), w = d.w[i];
   d.seen = [...d.seen.filter(x => x !== +i), +i].slice(-Math.max(10, Math.min(250, Math.floor((isAdv(k) ? ADVN : uOf(k).n) * .7))));
-  if (!ok) { d.w[i] = { s: 0, n: addD(t, 1) }; const ks = Object.keys(d.w); if (ks.length > WMAX) ks.sort((a, b) => d.w[a].n < d.w[b].n ? -1 : 1).slice(0, ks.length - WMAX).forEach(x => delete d.w[x]); }
-  else if (w && w.n <= t) { if (w.s + 1 >= WSTEP) { delete d.w[i]; qz.grad = (qz.grad || 0) + 1; } else d.w[i] = { s: w.s + 1, n: addD(t, STEPS[w.s + 1]) }; }
-  putS(d); qz.dirty = true; qSave(); draw(); const f = $('.fb'), h = innerHeight - 170; if (f && f.getBoundingClientRect().top > h - 90) scrollTo({ top: scrollY + f.getBoundingClientRect().top - Math.max(90, h - f.offsetHeight), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  if (!ok) { const a = ['in', 'ch', 'or'].includes(it.m) && String(u || '').trim().slice(0, 80); d.w[i] = { s: 0, n: addD(t, 1), ...(a ? { a, d: t } : w?.a ? { a: w.a, d: w.d } : {}) }; const ks = Object.keys(d.w); if (ks.length > WMAX) ks.sort((a, b) => d.w[a].n < d.w[b].n ? -1 : 1).slice(0, ks.length - WMAX).forEach(x => delete d.w[x]); }
+  else if (w && w.n <= t) { if (w.s + 1 >= WSTEP) { delete d.w[i]; qz.grad = (qz.grad || 0) + 1; } else d.w[i] = { ...w, s: w.s + 1, n: addD(t, STEPS[w.s + 1]) }; }
+  putS(d); qz.dirty = true; qSave(); draw(); const f = $('.fb'), e = $('.kotu') || f, h = innerHeight - 170, r = f?.getBoundingClientRect(); if (f && (r.top > h - 90 || (e !== f && e.getBoundingClientRect().bottom > h))) scrollTo({ top: scrollY + r.top - Math.max(16, h - (e.getBoundingClientRect().bottom - r.top)), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 }
-A.qpick = (e, i) => { const it = qItem(), c = it?.o?.[i]; if (it && it.m === 'ch' && !it.done) qMark(it, c, c === String(qOf(it).a)); };
+A.qpick = (e, i) => { const it = qItem(), c = it?.o?.[i]; if (it && it.m === 'ch' && !it.done && !tWait(it) && c !== it.fw) qMark(it, c, c === String(qOf(it).a)); };
 A.qskip = () => { const it = qItem(); if (it && !it.done) qMark(it, '', false); };
 A.qhint = () => { const it = qItem(); if (!it || it.done || it.hint) return; it.hint = 1; qSave(); draw(); $('#view .say')?.scrollIntoView({ block: 'nearest' }); };
 A.qput = (e, k) => { const it = qItem(); if (!it || it.done) return; it.p.push(+k); draw(); }; A.qun = (e, k) => { const it = qItem(); if (!it || it.done) return; it.p.splice(+k, 1); draw(); };
@@ -228,7 +229,7 @@ A.qans = () => {
   else if (it.m === 'ls') { const v = it.v || [], m = q.qs.findIndex((_, j) => v[j] == null); if (m >= 0) return need(q.qs.length > 1 ? `Question ${m + 1} がまだだよ` : '答えをえらんでね'); it.r = q.qs.map((s, j) => v[j] === s.a); qMark(it, '', it.r.every(Boolean)); }
 };
 const qStep = () => { if (qz.i + 1 < qz.it.length) { qz.i++; qSave(); } else qFin(); };
-A.qnext = () => { if (!qItem()?.done) return; Lsn.stop(); qz.last = Date.now(); qStep(); draw(); scrollTo(0, 0); };
+A.qnext = () => { if (!qItem()?.done) return; tSave(qItem()); Lsn.stop(); qz.last = Date.now(); qStep(); draw(); scrollTo(0, 0); };
 A.qquit = () => { const s = qz?.it.some(x => x.done), b = qz?.log || 0; const k = qz?.key.replace(/^rv:?/, ''); if (!s) { qz.fin = 1; qSave(); qz = null; } uOf(k || '-') ? A.uopen(null, uOf(k).id) : go('review'); if (s) toast(qz.log > b ? `${hm(qz.log - b)}を記録しました。つづきは「勉強」から` : 'つづきは「勉強」から、いつでもできます'); };
 function qFin() {
   qz.fin = 1; const n = qz.it.length, ok = qz.it.filter(x => x.ok).length, hi = qz.it.filter(x => x.hint).length, sc = Math.max(0, Math.round(ok / n * 100 - hi * 1.5)), rv = qz.key.startsWith('rv'), k = qz.key, t = today(); Object.assign(qz, { n, ok, hi, sc });
@@ -239,17 +240,17 @@ function qFin() {
 }
 function qEnd() {
   const z = qz, rv = z.key.startsWith('rv'), k = z.key, u = rv ? null : uOf(k), ng = z.it.filter(x => !x.ok), tg = {}; if (!rv) z.it.forEach(x => { const t = qOf(x).tag || 'その他'; (tg[t] ||= [0, 0])[1]++; if (x.ok) tg[t][0]++; });
-  const cl = !rv && z.sc >= 70 && (z.prev === null || z.prev < 70), nx = u && !isAdv(k) && cl && u.adv, msg = z.sc >= 95 ? 'ぜんぶできたね。ぼく、感動しちゃった。' : z.sc >= 70 ? 'いい調子！ この単元はもう、きみの味方だよ。' : z.sc >= 40 ? 'まちがえたところが、のびるところ。解説を見て、もう1回。' : 'むずかしかったね。解説から、いっしょに見なおそう。', due = dueQ().length;
+  const cl = !rv && z.sc >= 70 && (z.prev === null || z.prev < 70), nx = u && !isAdv(k) && cl && u.adv, msg = z.sc >= 95 ? 'ぜんぶできたね。ぼく、感動しちゃった。' : z.sc >= 70 ? 'いい調子！ この単元はもう、きみの味方だよ。' : z.sc >= 40 ? 'まちがえたところが、のびるところ。解説を見て、もう1回。' : 'むずかしかったね。解説から、いっしょに見なおそう。', due = dueQ().length, te = z.tc ? tEnd(z) : null;
   const rest = ng.map(x => { const q = qOf(x); return `<li><div><b>${fm(q.w === 'fill' ? q.blanks.map(b => `（${b.k}）${b.a}${b.un || ''}`).join('　') : q.w === 'essay' ? '自由英作文' : withU(q, q.a))}</b><span>${fm(SG.plain(q.q).replace(/\n/g, ' ').slice(0, 60) + (SG.plain(q.q).length > 60 ? '…' : ''))}</span></div></li>`; }).join('');
   return `<header class="hd">${ibtn(u ? 'uopen:' + u.id : 'go:review', 'もどる', 'left')}<h1>${esc(z.name)}</h1></header>
-  <section class="qre">${rv ? `${fuwa(ng.length > z.ok ? 'fight' : 'sparkle', 'fl')}<h2>${z.n}問、おわり！</h2><p><b>${z.ok}問</b>できました。${z.grad ? `${z.grad}問が卒業です。` : ''}</p>` : `<div class="qrk">${rkb(z.sc, 'xl')}${z.sc >= 85 ? hana() : ''}</div><p class="qsc"><b>${z.sc}</b>点<small>${z.n}問のうち${z.ok}問正解${z.hi ? `・ヒント${z.hi}回` : ''}</small></p>${z.up && z.prev !== null ? `<p class="rd">自己ベスト！ 前は${z.prev}点</p>` : ''}`}
+  <section class="qre">${te ? te.top : rv ? `${fuwa(ng.length > z.ok ? 'fight' : 'sparkle', 'fl')}<h2>${z.n}問、おわり！</h2><p><b>${z.ok}問</b>できました。${z.grad ? `${z.grad}問が卒業です。` : ''}</p>` : `<div class="qrk">${rkb(z.sc, 'xl')}${z.sc >= 85 ? hana() : ''}</div><p class="qsc"><b>${z.sc}</b>点<small>${z.n}問のうち${z.ok}問正解${z.hi ? `・ヒント${z.hi}回` : ''}</small></p>${z.up && z.prev !== null ? `<p class="rd">自己ベスト！ 前は${z.prev}点</p>` : ''}`}
   ${rv ? '' : bubble(z.sc >= 85 ? 'love' : z.sc >= 70 ? 'sparkle' : 'fight', msg, 'sm')}
   <p class="mut">${[z.log ? `${esc(subj(z.lsj).name)}を${hm(z.log)}、記録しました。` : '', z.pt ? '＋5ポイント。' : '', z.tk ? `予定の「${esc(z.tk)}」にチェックをつけました。` : ''].join('')}</p>${nx ? `<p class="note grn"><b>クリア！</b> 応用問題に挑戦できるようになりました。</p>` : ''}
-  <div class="act c">${rv ? (due ? btn('qdue', `のこりの${due}問も復習`, 'review', 'pri big') : '') + btn('go:review', '復習へ', 'left', due ? 'big' : 'pri big') : `${z.sc < 70 && u.les ? btn('les:' + u.id, '解説を読む', 'book', 'big') : nx ? btn('qgo:' + u.id + '@adv', '応用に挑戦', 'flag', 'big') : ''}${btn('qgo:' + k, 'もう1回', 'undo', 'pri big')}`}</div></section>
-  <div class="unt">${!rv && Object.keys(tg).length > 1 ? `<section><h2>内容ごと</h2><table class="sbt tgt"><tbody>${Object.entries(tg).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]).map(([t, [a, b]]) => `<tr><th>${esc(t)}</th><td><i><s style="width:${a / b * 100}%;background:${a < b ? 'var(--l2)' : 'var(--l4)'}"></s></i></td><td>${a}／${b}</td></tr>`).join('')}</tbody></table></section>` : ''}${ng.length ? `<section><h2>まちがえた問題</h2><ul class="cls">${rest}</ul><p class="mut">明日から、「勉強」の復習に出てきます。</p></section>` : ''}</div>`;
+  <div class="act c">${rv ? (due ? btn('qdue', `のこりの${due}問も教える`, 'review', 'pri big') : '') + btn('go:review', '復習へ', 'left', due ? 'big' : 'pri big') : `${z.sc < 70 && u.les ? btn('les:' + u.id, '解説を読む', 'book', 'big') : nx ? btn('qgo:' + u.id + '@adv', '応用に挑戦', 'flag', 'big') : ''}${btn('qgo:' + k, 'もう1回', 'undo', 'pri big')}`}</div></section>
+  <div class="unt">${te ? te.tips : ''}${!rv && Object.keys(tg).length > 1 ? `<section><h2>内容ごと</h2><table class="sbt tgt"><tbody>${Object.entries(tg).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]).map(([t, [a, b]]) => `<tr><th>${esc(t)}</th><td><i><s style="width:${a / b * 100}%;background:${a < b ? 'var(--l2)' : 'var(--l4)'}"></s></i></td><td>${a}／${b}</td></tr>`).join('')}</tbody></table></section>` : ''}${ng.length ? `<section><h2>まちがえた問題</h2><ul class="cls">${rest}</ul>${rv ? '<p class="mut">明日、もう一度出てきます。</p>' : `<p class="mut">明日、フワリンが同じところでまちがえます。「復習」で教えてあげてね。</p><div class="act l">${btn('tnow', 'いま、フワリンに教える', 'review')}</div>`}</section>` : ''}</div>`;
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { Lsn.stop(); if (view === 'quiz' && qBusy()) { qBeat(); if (qz.dirty) qSync(); qSave(); } if (view === 'les') lsBeat(); } else { if (view === 'quiz' && qBusy()) qz.last = Date.now(); if (view === 'les' && lr.t) lr.t.last = Date.now(); } });
-document.addEventListener('keydown', e => { if (view !== 'quiz' || !qBusy() || $('#sheet').open || e.metaKey || e.ctrlKey || e.altKey || e.isComposing || /INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY/.test(e.target.tagName)) return; const it = qItem(); if (it.done && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight')) A.qnext(); else if (it.m === 'ch' && !it.done && /^[1-4]$/.test(e.key)) A.qpick(null, e.key - 1); else return; e.preventDefault(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { Lsn.stop(); if (view === 'quiz' && qBusy()) { qBeat(); tSave(qItem()); if (qz.dirty) qSync(); qSave(); } if (view === 'les') lsBeat(); } else { if (view === 'quiz' && qBusy()) qz.last = Date.now(); if (view === 'les' && lr.t) lr.t.last = Date.now(); } });
+document.addEventListener('keydown', e => { if (view !== 'quiz' || !qBusy() || $('#sheet').open || e.metaKey || e.ctrlKey || e.altKey || e.isComposing || /INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY/.test(e.target.tagName)) return; const it = qItem(); if (tWait(it)) { if (!/^[12]$/.test(e.key)) return; A.tj(null, e.key === '1' ? '1' : '0'); } else if (it.done && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight')) A.qnext(); else if (it.m === 'ch' && !it.done && /^[1-4]$/.test(e.key)) A.qpick(null, e.key - 1); else return; e.preventDefault(); });
 
 // ---- リスニング（端末の読み上げの声で流す。男の人と女の人で声をかえる） ----
 const Lsn = {
@@ -286,4 +287,4 @@ SH.why = () => {
   } };
 };
 // フワリンの作戦会議に送る、スタディーズのようす
-const studyDigest = () => { const l = slog().map(d => [UN.get(d.id), d.h.at(-1), d.w]).sort((a, b) => a[1][1] - b[1][1]), f = x => `${subj(x[0].sj).name}「${x[0].short}」${x[1][1]}点`; return l.length ? `点の低い順 ${l.slice(0, 6).map(f).join('、')}${l.length > 6 ? ` / 点の高い単元 ${l.slice(-3).map(f).join('、')}` : ''} / まちがえた問題の今日の復習${dueQ().length}問` : 'まだやっていない'; };
+const studyDigest = () => { const l = slog().map(d => [UN.get(d.id), d.h.at(-1), d.w]).sort((a, b) => a[1][1] - b[1][1]), f = x => `${subj(x[0].sj).name}「${x[0].short}」${x[1][1]}点`; return l.length ? `点の低い順 ${l.slice(0, 6).map(f).join('、')}${l.length > 6 ? ` / 点の高い単元 ${l.slice(-3).map(f).join('、')}` : ''} / まちがえた問題の今日の復習${dueQ().length}問${tcHabit().length ? ` / まちがいのくせ ${tcHabit().slice(0, 3).map(([c, n]) => `${c}${n}回`).join('、')}` : ''}` : 'まだやっていない'; };

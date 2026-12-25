@@ -9,7 +9,14 @@ const src = process.argv[2], out = fileURLToPath(new URL('../js/sg/', import.met
 if (!src) { console.error('StudyGo.app のフォルダを書いてください'); process.exit(1); }
 mkdirSync(out, { recursive: true });
 // あとから読んだ束が、先に読んだ束の問題を消さないように、入れ物は上書きではなく足す形にする
-const rd = f => readFileSync(join(src, 'js', f + '.js'), 'utf8').replace(/^(\s*)SG\.(\w+Gen) = ([A-Za-z]\w*);$/gm, '$1SG.$2 = Object.assign(SG.$2 || {}, $3);');
+// もとのファイルにある、見つかったまちがいの直し（もとが直ったら、ここから消す）
+const FIX = {
+  figures: [['rays[m.pos[0]]', "rays[m.pos[0] === 'u' ? 'u' : 'd']"]],                                   // 平行線の図：線の下側の角の印が、線の上に重なっていた（l は「下」なのに「左」と読んでいた）
+  maps: [['pl = 86, Hd', 'pl = Math.max(86, 14 + Math.max(...it.map(x => x[0].length)) * 10.5), Hd']],                       // 横の棒グラフ：長い名前（再生可能エネルギー）が、左で切れていた
+  'data/math': [["（${xv === gv ? '' : '一直線は 180° も使うよ'}）", "${xv === gv ? '' : '（一直線は 180° も使うよ）'}"]]   // 解説のおわりの、空のかっこ
+};
+const fix = (f, s) => (FIX[f] || []).reduce((s, [a, b]) => { if (s.split(a).length !== 2) throw new Error(`直すところが見つかりません：${f} ${a}`); return s.replace(a, () => b); }, s);
+const rd = f => fix(f, readFileSync(join(src, 'js', f + '.js'), 'utf8')).replace(/^(\s*)SG\.(\w+Gen) = ([A-Za-z]\w*);$/gm, '$1SG.$2 = Object.assign(SG.$2 || {}, $3);');
 
 // Study Go の保存のしくみ（パスワードとセーブデータ）は使わないので、外す
 let core = rd('core');

@@ -660,7 +660,7 @@ var SG = (typeof window !== 'undefined' ? (window.SG = window.SG || {}) : (globa
     (sp.marks || []).forEach(m => {
       const o = m.l === 0 ? p0 : p1;
       const rays = { r: [1, 0], l: [-1, 0], u: [ux, uy], d: [-ux, -uy] };
-      const v1 = rays[m.pos[1]], v2 = rays[m.pos[0]];
+      const v1 = rays[m.pos[1]], v2 = rays[m.pos[0] === 'u' ? 'u' : 'd'];
       const r = 20;
       const s1 = [o[0] + v1[0] * r, o[1] + v1[1] * r], s2 = [o[0] + v2[0] * r, o[1] + v2[1] * r];
       const cross = v1[0] * v2[1] - v1[1] * v2[0];
@@ -1270,7 +1270,7 @@ var SG = (typeof window !== 'undefined' ? (window.SG = window.SG || {}) : (globa
   // ---------------- 棒グラフ（資料） ----------------
   // spec: {t:'bars', items:[[名前, 値]], unit, title}
   function bars(sp) {
-    const it = sp.items; const n = it.length; const Wd = 300, rh = 26, pl = 86, Hd = 26 + n * rh; const mx = Math.max(...it.map(x => x[1])) * 1.15; let b = '';
+    const it = sp.items; const n = it.length; const Wd = 300, rh = 26, pl = Math.max(86, 14 + Math.max(...it.map(x => x[0].length)) * 10.5), Hd = 26 + n * rh; const mx = Math.max(...it.map(x => x[1])) * 1.15; let b = '';
     if (sp.title) b += txt(Wd / 2, 10, sp.title, 'ft fs');
     it.forEach(([nm, v], i) => { const y = 22 + i * rh; const w = v / mx * (Wd - pl - 46); b += txt(pl - 6, y + 9, nm, 'ft fs', 'end') + `<rect x="${pl}" y="${y}" width="${r1(Math.max(2, w))}" height="18" rx="3" class="cbar"/>` + txt(pl + w + 5, y + 9, v.toLocaleString() + (sp.unit || ''), 'ft fs', 'start'); });
     return svg(Wd, Hd, b, sp.title || '棒グラフ');
