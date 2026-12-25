@@ -85,7 +85,7 @@ V.plan = {
     <div class="two"><div>${plan.mode === 'day' ? dayHtml() : plan.mode === 'week' ? weekHtml() : monthHtml()}</div>
     <aside><h2>いつかやる</h2>${someday.length ? `<ul class="tasks">${someday.map(t => taskRow(t)).join('')}</ul>` : '<p class="mut">日を決めていないことを、ここにためておけます。</p>'}
     <form data-f="quick" class="qf"><input id="qk" name="t" maxlength="60" placeholder="思いついたことをメモ" autocomplete="off" aria-label="いつかやることを追加"><button class="ib pri" aria-label="追加">${ic('plus')}</button></form>
-    ${WEB ? `<h2>計画のヒント</h2><p class="mut">最近の記録から、足りない科目や進みやすい時間がわかります。</p>${btn('go:ai', '作戦会議を見る', 'chat')}` : `<h2>AIにまかせる</h2><p class="mut">志望校・残り日数・最近の記録から、2週間の予定を組みなおします。</p>${btn('go:ai', '予定を最適化', 'ai')}`}</aside></div>`;
+    <h2>AIにまかせる</h2><p class="mut">志望校・残り日数・最近の記録から、2週間の予定を組みなおします。</p>${WEB ? btn('sheet:aiask|opt', '予定を組みなおす', 'ai') : btn('go:ai', '予定を最適化', 'ai')}</aside></div>`;
   }
 };
 A.pmode = (e, v) => { plan.mode = v; draw(); };
