@@ -40,7 +40,10 @@ function mockChart() {
   return `<svg viewBox="0 0 ${W} ${H}" class="line" role="img" aria-label="偏差値のうつりかわり">${g}</svg><ul class="rl">${[...ms].reverse().map(m => `<li><button type="button" data-a="sheet:mock|${m.id}"><b>${esc(m.name || '模試')}<em>${m.dv}</em></b><small>${mdw(m.date)}・${m.un ? '大学' : '高校'}受験${Object.entries(m.sub || {}).map(([k, v]) => `　${esc(k)}${v}`).join('')}</small>${ic('edit')}</button></li>`).join('')}</ul>`;
 }
 V.school = {
-  html() { const ts = targets(); return `<header class="hd"><h1>志望校</h1><div class="hb">${btn('sheet:mock|', '模試を入れる', 'plus', 'pri')}</div></header>${gauge()}<div class="tcs">${[0, 1, 2].map(i => tcard(ts[i], i)).join('')}</div><h2>模試の記録</h2>${mockChart()}${pastRow()}<p class="mut src">偏差値はどれも目安で、模試や年によって変わります。入試日は、かならず募集要項でたしかめてね。学校の一覧は文部科学省「学校コード一覧」（2026年5月1日時点・暫定版）を加工して使っています。</p>`; }
+  html() { const ts = targets(), nx = [0, 1, 2].find(i => !ts[i]); return `${subs('school')}${gauge()}<div class="tcs">${[0, 1, 2].filter(i => ts[i] || i === nx).map(i => tcard(ts[i], i)).join('')}</div><p class="mut src">偏差値はどれも目安で、模試や年によって変わります。入試日は、かならず募集要項でたしかめてね。学校の一覧は文部科学省「学校コード一覧」（2026年5月1日時点・暫定版）を加工して使っています。</p>`; }
+};
+V.mocks = {
+  html() { return `${subs('mocks')}${mocks().length ? `<div class="h2r top"><h2>模試の記録</h2>${btn('sheet:mock|', '模試を入れる', 'plus', 'pri')}</div>` : ''}${mockChart()}`; }
 };
 A.tup = (e, i) => { i = +i; const l = [...targets()];[l[i - 1], l[i]] = [l[i] || null, l[i - 1] || null]; setTargets(l); };
 

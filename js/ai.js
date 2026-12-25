@@ -90,14 +90,14 @@ function insights() {
   const dn = tasks().filter(x => x.date >= addD(t, -13) && x.date < t); if (dn.length >= 4) { const r = dn.filter(x => x.done).length / dn.length; o.push([r >= .7 ? 'sparkle' : 'normal', `予定の達成は${Math.round(r * 100)}％。`, r >= .7 ? 'むりのない計画が立てられています。' : `1日の予定を今の${Math.max(50, Math.round(r * 100 + 10))}％くらいにへらすと、ちょうどよさそうです。`]); }
   const hr = Array(24).fill(0); for (const d of M.days.values()) if (d.id >= addD(t, -27)) d.s.forEach(x => hr[new Date(x.at).getHours()] += x.sec); const mx = Math.max(...hr); if (mx > 3600) { const h = hr.indexOf(mx); o.push(['wink', `${h}時台がいちばん進む時間。`, 'むずかしい単元は、この時間に入れるのがおすすめです。']); }
   const t1 = targets().find(Boolean), me = t1 && myDv(isU(t1)), e = t1 && nextEx(t1); if (t1?.dv && me && e) { const g = Math.round((t1.dv - me.dv) * 10) / 10; o.push([g > 0 ? 'fight' : 'smug', `${t1.n}まで${g > 0 ? `偏差値であと${g}` : 'の目標にとどいています'}。`, `入試まで${diffD(t, e.d)}日です。`]); }
-  if (dueNotes().length) o.push(['question', `復習が${dueNotes().length}こたまっています。`, '新しいところへ進む前に、5分だけ思い出してみよう。']);
+  if (dueAll().all) o.push(['question', `復習が${dueAll().all}こたまっています。`, '新しいところへ進む前に、5分だけ思い出してみよう。']);
   return o;
 }
 let prop = null, look = null;
 const QS = ['やる気が出ないとき、どうしたらいい？', '残り日数で、なにを優先したらいい？', '暗記がすぐぬけちゃう'];
 const askForm = () => `<div class="qd">${QS.map(q => `<button type="button" data-a="ask:${q}">${q}</button>`).join('')}</div><form data-f="ask" class="qf"><input id="cq" name="q" maxlength="400" placeholder="${WEB ? 'AIに聞きたいこと' : 'フワリンに聞く'}" autocomplete="off"><button class="ib pri" aria-label="送る">${ic('right')}</button></form>`;
 const advHtml = adv => `<div id="adv" class="adv${adv ? '' : ' no'}">${adv ? `<small>${mdw(ymd(new Date(adv.at)))}のアドバイス</small><p>${esc(adv.t)}</p>` : ''}</div>`;
-const webAi = (ins, adv) => { const od = overdue().length; return `<div class="two"><div><h2>記録からわかること</h2>${ins.length ? insList(ins) : bubble('smile', 'タイマーや予定を使うと、ここに気づきが出てくるよ。')}<h2>つぎの一手</h2><div class="act l nx1">${od ? btn('sheet:reflow', `残った${od}こをふり分ける`, 'move', 'pri') : ''}${btn('go:plan', '予定を見なおす', 'cal')}${dueNotes().length ? btn('go:review', '復習する', 'review') : ''}${btn('go:stats', '記録をくわしく見る', 'chart')}</div></div>
+const webAi = (ins, adv) => { const od = overdue().length; return `<div class="two"><div><h2>記録からわかること</h2>${ins.length ? insList(ins) : bubble('smile', 'タイマーや予定を使うと、ここに気づきが出てくるよ。')}<h2>つぎの一手</h2><div class="act l nx1">${od ? btn('sheet:reflow', `残った${od}こをふり分ける`, 'move', 'pri') : ''}${btn('go:plan', '予定を見なおす', 'cal')}${dueAll().all ? btn('go:review', '復習する', 'review') : ''}${btn('go:stats', '記録をくわしく見る', 'chart')}</div></div>
     <div><h2>AIといっしょに考える</h2><p class="mut">きみの記録をまとめた文を作ります。ChatGPTやGeminiなど、いつも使っているAIアプリに貼って聞いてね。</p><div class="act l">${btn('sheet:aiask|adv', adv ? 'もう一度聞く' : 'アドバイスをもらう', 'ai', 'pri')}${btn('sheet:aiask|opt', '予定を組みなおす', 'move')}</div>${advHtml(adv)}<div id="opt">${optHtml()}</div><h3>聞きたいことがあるとき</h3>${askForm()}</div></div>`; };
 const insList = ins => `<ul class="ins">${ins.map(x => `<li><img src="${face(x[0])}" alt="" width="320" height="320"><p><b>${esc(x[1])}</b>${esc(x[2])}</p></li>`).join('')}</ul>`;
 V.ai = {

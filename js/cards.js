@@ -39,14 +39,11 @@ function say(t) { if (!t || !canSay) return; try { speechSynthesis.cancel(); con
 A.csay = (e, i) => say(enOf(deck()?.c.find(c => c.i === i) || { f: '', b: '' }));
 
 // ---- 一覧 ----
-const noteTabs = v => seg('go', v, [['notes', 'ノート'], ['cards', '暗記カード']]);
 const meter = d => { const n = d.c.length || 1, k = known(d), g = d.c.filter(c => c.n).length - k; return `<i class="mtr" role="img" aria-label="${d.c.length}枚のうち、おぼえた${k}枚、れんしゅう中${g}枚"><s style="width:${k / n * 100}%"></s><s class="g" style="width:${g / n * 100}%"></s></i>`; };
 V.cards = {
-  tab: 'notes',
   html() {
-    const l = decks(), n = dueCn();
-    return `<header class="hd"><h1>暗記カード</h1><div class="hb">${btn('sheet:deck|', 'カード帳を作る', 'plus', 'pri')}</div></header><div class="ntb">${noteTabs('cards')}</div>
-    ${n ? `<div class="note red"><p>わすれかけのカードが<b>${n}枚</b>あります。</p>${btn('cgo:' + dueDecks()[0].id, '復習する', 'review')}</div>` : ''}
+    const l = decks();
+    return `${subs('cards')}${l.length ? `<div class="h2r top"><h2>暗記カード</h2>${btn('sheet:deck|', 'カード帳を作る', 'plus', 'pri')}</div>` : ''}
     ${l.length ? `<ul class="dks">${l.map(d => { const u = dueC(d).length, w = newC(d).length; return `<li style="--c:${esc(subj(d.sj).c)}"><button type="button" class="dk" data-a="dopen:${d.id}"><b>${esc(d.name)}</b><small>${esc(subj(d.sj).name)}・${d.c.length}枚${w ? `・まだ${w}枚` : ''}${u ? `<em class="rd">今日${u}枚</em>` : ''}</small>${meter(d)}</button>${d.c.length ? ibtn('cgo:' + d.id, `${esc(d.name)}をはじめる`, 'play', u ? 'pri' : '') : ibtn('dopen:' + d.id, 'カードをたす', 'plus')}</li>`; }).join('')}</ul><p class="gk mtk"><span><i class="k"></i>おぼえた</span><span><i class="g"></i>れんしゅう中</span></p>`
       : empty('smile', '単語、年号、公式、古文の意味。<br>すきま時間に、めくっておぼえよう。', btn('sheet:deck|', '最初のカード帳を作る', 'plus', 'pri'))}`;
   }
@@ -63,7 +60,7 @@ A.dopen = (e, id) => { if (!M.decks.has(id)) return; cd.id = id; cd.more = 0; go
 
 // ---- カード帳 ----
 V.deck = {
-  tab: 'notes',
+  tab: 'learn',
   html() {
     const d = deck(); if (!d) { setTimeout(() => go('cards')); return ''; }
     const u = dueC(d).length, w = newC(d).length, n = Math.min(ONCE, u + w), lim = 40 + (cd.more || 0), hasEn = canSay && d.c.some(enOf), up = d.c.filter(c => c.n > today()).map(c => c.n).sort()[0];
@@ -133,7 +130,7 @@ function csEnd() {
   if (cs.sec >= 60 && !T.run && d) { addLog(d.sj, cs.sec, cs.t0, 'c'); cs.log = cs.sec / 60; }
 }
 V.study = {
-  tab: 'notes', still: () => true,
+  tab: 'learn', still: () => true,
   html() {
     const d = deck(); if (!cs || !d) { setTimeout(() => go(d ? 'deck' : 'cards')); return ''; }
     if (!cs.q.length) {

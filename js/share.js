@@ -25,8 +25,8 @@ async function card(cv) {
   const ex = nextExam(), bits = [`高度 ${altTxt(altitude())}`, streak() > 1 ? `${streak()}日連続` : '', shr.ex && ex ? `${shr.sch ? ex.n : '入試'}まであと${ex.d}日` : ''].filter(Boolean); const fy2 = H - 100; x.fillStyle = '#1c8fe8'; x.fillRect(0, H - 150, W, 150); x.fillStyle = '#fff'; f(900, 40); let s = bits.join('　'); while (x.measureText(s).width > W - 120 && bits.length > 1) { bits.splice(1, 1); s = bits.join('　'); } x.fillText(s, 60, fy2); f(700, 30); x.fillText('StudyFuwari　#StudyFuwari #勉強垢', 60, fy2 + 52); 
 }
 V.share = {
-  tab: 'home',  still: () => document.activeElement?.id === 'shM',
-  html() { const d = shr.d || today(); return `<header class="hd">${ibtn('go:home', 'ホームへ', 'left')}<h1>きょうのカード</h1></header><div class="two shv"><div class="cvw"><canvas id="cv" role="img" aria-label="${mdw(d)}の勉強結果のカード"></canvas><img id="cvi" alt="${mdw(d)}の勉強結果のカード" hidden></div><div>
+  tab: 'timer',  still: () => document.activeElement?.id === 'shM',
+  html() { const d = shr.d || today(); return `<header class="hd">${ibtn('go:stats', '記録へ', 'left')}<h1>きょうのカード</h1></header><div class="two shv"><div class="cvw"><canvas id="cv" role="img" aria-label="${mdw(d)}の勉強結果のカード"></canvas><img id="cvi" alt="${mdw(d)}の勉強結果のカード" hidden></div><div>
     <fieldset class="fd"><legend>大きさ</legend>${seg('shz', shr.size, [['post', '投稿 4:5'], ['story', 'ストーリー'], ['sq', '正方形']])}</fieldset>${field('日にち', `<input id="shD" type="date" max="${today()}" value="${d}" data-c="shD">`)}${field('フワリンのひとこと', `<input id="shM" maxlength="40" value="${esc(shr.msg)}" placeholder="${esc(comment(d))}">`)}
     <label class="sw"><input type="checkbox" id="shE" data-c="shE"${shr.ex ? ' checked' : ''}><span>入試までの日数をのせる</span></label><label class="sw"><input type="checkbox" id="shS" data-c="shS"${shr.sch ? ' checked' : ''}><span>志望校の名前ものせる</span></label><p class="mut">名前は画像に入りません。学校名は、みんなに見られてもいいときだけのせてね。</p>
     <div class="act l">${btn('shsave', '画像を保存', 'save', 'pri')}${btn('shtext', '文章をコピー', 'share')}</div><p class="mut">画像を長おしして保存することもできます。</p></div></div>`; },

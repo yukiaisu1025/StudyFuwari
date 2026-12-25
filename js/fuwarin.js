@@ -103,7 +103,7 @@ const itemSvg = it => it.k.length > 1 ? `<svg viewBox="0 0 100 100">${ACC[it.id]
 function situation() {
   const t = today(), h = new Date().getHours(), min = dayMin(t), p = P(), td = tasks().filter(x => x.date === t), ex = nextExam(), bs = books().filter(b => quota(b)), bk = bs.filter(b => !bHit(b)).length;
   let gap = 0; if (!min) { gap = 1; while (gap < 30 && !daySec(addD(t, -gap))) gap++; if (gap >= 30) gap = M.days.size ? 30 : 0; }
-  return { h, min, goal: p.goal, st: streak(), bk, left: td.filter(x => !x.done).length + bk, done: td.filter(x => x.done).length + bs.length - bk, due: dueNotes().length, dq: dueQ().length, ex, gap, name: p.name };
+  return { h, min, goal: p.goal, st: streak(), bk, left: td.filter(x => !x.done).length + bk, done: td.filter(x => x.done).length + bs.length - bk, due: dueAll().all, dq: dueQ().length, ex, gap, name: p.name };
 }
 const LINES = [
   { w: 3, ok: c => c.h >= 23 || c.h < 4, l: [['sleepy', 'ふぁ…もうおそい時間だね。つづきは、よく寝てからにしよう？'], ['sleepy', 'ねむってるあいだに、今日おぼえたことが頭にのこるんだって。おやすみ…'], ['shy', 'あと1問だけ…って言ってない？ 明日のきみのために、そろそろ寝よう。']] },
@@ -115,7 +115,7 @@ const LINES = [
   { w: 2, ok: c => c.left > 0, l: [['fight', '今日のやることは、のこり{left}こ。ひとつずつだよ。'], ['normal', 'いちばん気が重いのを先にやると、あとがふわっと軽くなるよ。']] },
   { w: 2, ok: c => c.done > 0 && c.left === 0, l: [['sparkle', '今日のやること、ぜんぶ終わってる！ えらい！'], ['grin', 'ぜんぶはなまる。ぼく、見とれちゃった。']] },
   { w: 3, ok: c => c.due > 0, l: [['question', 'わすれかけの今が、復習のねらい目。{due}こ、待ってるよ。'], ['smile', 'ノートをひらく前に、まず思い出してみて。それがいちばん効くんだ。']] },
-  { w: 3, ok: c => c.dq > 0, l: [['question', 'このまえまちがえた問題、{dq}問がきょうの復習だよ。こんどはとけるかな？'], ['fight', 'まちがえた問題ほど、点がのびるんだ。「勉強」で{dq}問、待ってるよ。']] },
+  { w: 3, ok: c => c.dq > 0, l: [['question', 'このまえまちがえた問題、{dq}問がきょうの復習だよ。こんどはとけるかな？'], ['fight', 'まちがえた問題ほど、点がのびるんだ。「復習」で{dq}問、待ってるよ。']] },
   { w: 3, ok: c => c.bk > 0, l: [['fight', '問題集、今日の分があと{bk}さつ。1ページずつ、いっしょに。'], ['wink', '問題集は、とけなかった問題に印をつけておくと、2周めがぐっとラクになるよ。']] },
   { w: 2, ok: c => c.st >= 3, l: [['sparkle', '{st}日つづいてるよ！ 雲もびっくりの積み重ね。'], ['smug', '{st}日連続。となりで見てたぼくも、鼻が高いよ。']] },
   { w: 3, ok: c => c.ex && c.ex.d <= 7 && c.ex.d > 0, l: [['fight', 'あと{ex}日。新しいことより、できることを確かめよう。'], ['smile', 'ここまで来たきみなら、だいじょうぶ。早めに寝て、本番の時間に起きる練習をしよう。']] },

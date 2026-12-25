@@ -55,11 +55,10 @@ function suggest() {
 const uRow = (u, note) => { const b = bestS(u.id), w = wrongs(u.id).length; return `<li style="--c:${esc(subj(u.sj).c)}"><button type="button" data-a="uopen:${u.id}">${rkb(b)}<span><b>${esc(u.name)}</b><small>${note || `${u.n}問${u.les ? '・解説つき' : ''}${w ? `<em class="rd">まちがい${w}</em>` : ''}`}</small></span>${ic('right')}</button></li>`; };
 V.learn = {
   html() {
-    SGL.warm(); const lv = lrLv(), sj = lr.sj || (lr.sj = 'ma'), l = uList(lv, sj), due = dueQ(), qs = qSaved(), g = gnum(), done = SJ5.map(([k]) => { const a = uList(lv, k); return a.filter(u => bestS(u.id) >= 70).length / a.length; }), sg = suggest();
+    SGL.warm(); const lv = lrLv(), sj = lr.sj || (lr.sj = 'ma'), l = uList(lv, sj), qs = qSaved(), g = gnum(), done = SJ5.map(([k]) => { const a = uList(lv, k); return a.filter(u => bestS(u.id) >= 70).length / a.length; }), sg = suggest();
     const gs = [...new Set(l.map(uGroup))], cur = lv === 'j' && !isHi() ? GN[g] : ''; if (cur && gs.includes(cur)) gs.sort((a, b) => (b === cur) - (a === cur));
-    return `<header class="hd"><h1>勉強</h1></header>
+    return `${subs('learn')}
     ${qs ? `<button type="button" class="rvrow pl" data-a="qback">${ic('play')}<span><b>つづきから</b><small>${esc(qs.name)}・${qs.i}／${qs.n}問まで</small></span>${ic('right')}</button>` : ''}
-    ${due.length ? `<button type="button" class="rvrow" data-a="qdue">${ic('review')}<span><b>今日の復習が${due.length}問</b><small>まちがえた問題：${dueNames(due)}</small></span>${ic('right')}</button>` : ''}
     <div class="lrn"><section><h2>きょうのおすすめ</h2><ul class="uls sug">${sg.map(([u, w]) => uRow(u, `${chip(u.sj)}　${esc(w)}`)).join('')}</ul></section>
     <section><div class="h2r"><h2>単元からえらぶ</h2>${seg('llv', lv, [['j', '中学'], ['h', '高校']])}</div>
     <div class="sjt" role="group" aria-label="教科">${SJ5.map(([k, n], i) => `<button type="button" data-a="lsj:${k}" aria-pressed="${k === sj}" style="--c:${esc(subj(k).c)}"><b>${lv === 'h' && k === 'so' ? '地歴公民' : n}</b><i><s style="width:${done[i] * 100}%"></s></i></button>`).join('')}</div>
@@ -230,7 +229,7 @@ A.qans = () => {
 };
 const qStep = () => { if (qz.i + 1 < qz.it.length) { qz.i++; qSave(); } else qFin(); };
 A.qnext = () => { if (!qItem()?.done) return; Lsn.stop(); qz.last = Date.now(); qStep(); draw(); scrollTo(0, 0); };
-A.qquit = () => { const s = qz?.it.some(x => x.done), b = qz?.log || 0; const k = qz?.key.replace(/^rv:?/, ''); if (!s) { qz.fin = 1; qSave(); qz = null; } uOf(k || '-') ? A.uopen(null, uOf(k).id) : go('learn'); if (s) toast(qz.log > b ? `${hm(qz.log - b)}を記録しました。つづきは「勉強」から` : 'つづきは「勉強」から、いつでもできます'); };
+A.qquit = () => { const s = qz?.it.some(x => x.done), b = qz?.log || 0; const k = qz?.key.replace(/^rv:?/, ''); if (!s) { qz.fin = 1; qSave(); qz = null; } uOf(k || '-') ? A.uopen(null, uOf(k).id) : go('review'); if (s) toast(qz.log > b ? `${hm(qz.log - b)}を記録しました。つづきは「勉強」から` : 'つづきは「勉強」から、いつでもできます'); };
 function qFin() {
   qz.fin = 1; const n = qz.it.length, ok = qz.it.filter(x => x.ok).length, hi = qz.it.filter(x => x.hint).length, sc = Math.max(0, Math.round(ok / n * 100 - hi * 1.5)), rv = qz.key.startsWith('rv'), k = qz.key, t = today(); Object.assign(qz, { n, ok, hi, sc });
   if (!rv) { const d = clone(sdoc(k)); qz.prev = bestS(k); d.h = [...d.h, [t, sc, n, ok]].slice(-20); putS(d); qz.up = qz.prev === null || sc > qz.prev; }
@@ -242,11 +241,11 @@ function qEnd() {
   const z = qz, rv = z.key.startsWith('rv'), k = z.key, u = rv ? null : uOf(k), ng = z.it.filter(x => !x.ok), tg = {}; if (!rv) z.it.forEach(x => { const t = qOf(x).tag || 'その他'; (tg[t] ||= [0, 0])[1]++; if (x.ok) tg[t][0]++; });
   const cl = !rv && z.sc >= 70 && (z.prev === null || z.prev < 70), nx = u && !isAdv(k) && cl && u.adv, msg = z.sc >= 95 ? 'ぜんぶできたね。ぼく、感動しちゃった。' : z.sc >= 70 ? 'いい調子！ この単元はもう、きみの味方だよ。' : z.sc >= 40 ? 'まちがえたところが、のびるところ。解説を見て、もう1回。' : 'むずかしかったね。解説から、いっしょに見なおそう。', due = dueQ().length;
   const rest = ng.map(x => { const q = qOf(x); return `<li><div><b>${fm(q.w === 'fill' ? q.blanks.map(b => `（${b.k}）${b.a}${b.un || ''}`).join('　') : q.w === 'essay' ? '自由英作文' : withU(q, q.a))}</b><span>${fm(SG.plain(q.q).replace(/\n/g, ' ').slice(0, 60) + (SG.plain(q.q).length > 60 ? '…' : ''))}</span></div></li>`; }).join('');
-  return `<header class="hd">${ibtn(u ? 'uopen:' + u.id : 'go:learn', 'もどる', 'left')}<h1>${esc(z.name)}</h1></header>
+  return `<header class="hd">${ibtn(u ? 'uopen:' + u.id : 'go:review', 'もどる', 'left')}<h1>${esc(z.name)}</h1></header>
   <section class="qre">${rv ? `${fuwa(ng.length > z.ok ? 'fight' : 'sparkle', 'fl')}<h2>${z.n}問、おわり！</h2><p><b>${z.ok}問</b>できました。${z.grad ? `${z.grad}問が卒業です。` : ''}</p>` : `<div class="qrk">${rkb(z.sc, 'xl')}${z.sc >= 85 ? hana() : ''}</div><p class="qsc"><b>${z.sc}</b>点<small>${z.n}問のうち${z.ok}問正解${z.hi ? `・ヒント${z.hi}回` : ''}</small></p>${z.up && z.prev !== null ? `<p class="rd">自己ベスト！ 前は${z.prev}点</p>` : ''}`}
   ${rv ? '' : bubble(z.sc >= 85 ? 'love' : z.sc >= 70 ? 'sparkle' : 'fight', msg, 'sm')}
   <p class="mut">${[z.log ? `${esc(subj(z.lsj).name)}を${hm(z.log)}、記録しました。` : '', z.pt ? '＋5ポイント。' : '', z.tk ? `予定の「${esc(z.tk)}」にチェックをつけました。` : ''].join('')}</p>${nx ? `<p class="note grn"><b>クリア！</b> 応用問題に挑戦できるようになりました。</p>` : ''}
-  <div class="act c">${rv ? (due ? btn('qdue', `のこりの${due}問も復習`, 'review', 'pri big') : '') + btn('go:learn', '勉強へ', 'left', due ? 'big' : 'pri big') : `${z.sc < 70 && u.les ? btn('les:' + u.id, '解説を読む', 'book', 'big') : nx ? btn('qgo:' + u.id + '@adv', '応用に挑戦', 'flag', 'big') : ''}${btn('qgo:' + k, 'もう1回', 'undo', 'pri big')}`}</div></section>
+  <div class="act c">${rv ? (due ? btn('qdue', `のこりの${due}問も復習`, 'review', 'pri big') : '') + btn('go:review', '復習へ', 'left', due ? 'big' : 'pri big') : `${z.sc < 70 && u.les ? btn('les:' + u.id, '解説を読む', 'book', 'big') : nx ? btn('qgo:' + u.id + '@adv', '応用に挑戦', 'flag', 'big') : ''}${btn('qgo:' + k, 'もう1回', 'undo', 'pri big')}`}</div></section>
   <div class="unt">${!rv && Object.keys(tg).length > 1 ? `<section><h2>内容ごと</h2><table class="sbt tgt"><tbody>${Object.entries(tg).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]).map(([t, [a, b]]) => `<tr><th>${esc(t)}</th><td><i><s style="width:${a / b * 100}%;background:${a < b ? 'var(--l2)' : 'var(--l4)'}"></s></i></td><td>${a}／${b}</td></tr>`).join('')}</tbody></table></section>` : ''}${ng.length ? `<section><h2>まちがえた問題</h2><ul class="cls">${rest}</ul><p class="mut">明日から、「勉強」の復習に出てきます。</p></section>` : ''}</div>`;
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { Lsn.stop(); if (view === 'quiz' && qBusy()) { qBeat(); if (qz.dirty) qSync(); qSave(); } if (view === 'les') lsBeat(); } else { if (view === 'quiz' && qBusy()) qz.last = Date.now(); if (view === 'les' && lr.t) lr.t.last = Date.now(); } });

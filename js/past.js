@@ -14,14 +14,12 @@ function pastTable(sc) {
     <div class="ptw"><table class="pt2"><thead><tr><th scope="col">年度</th>${sj.map(s => `<th scope="col">${esc(s)}</th>`).join('')}</tr></thead><tbody>${ys.map(y => `<tr><th scope="row">${y}</th>${sj.map(s => { const c = l.filter(x => x.y === y && x.sj === s), z = c.at(-1); if (!z) return `<td><button type="button" class="no" data-a="padd:${esc(sc)}|${y}|${esc(s)}" aria-label="${y}年度の${esc(s)}を記録する">${ic('plus')}</button></td>`; const ok = z.line !== null && z.line !== undefined && z.pt >= z.line; return `<td><button type="button" class="${ok ? 'ok' : ''}" style="--p:${pc(z)}%" data-a="sheet:plist|${z.id}" aria-label="${y}年度 ${esc(s)} ${z.pt}点、${z.full}点満点${ok ? '、合格ラインをこえた' : ''}"><b>${pc(z)}<small>％</small></b><small>${z.pt}／${z.full}</small>${c.length > 1 ? `<em>${c.length}回</em>` : ''}${ok ? hana('mini') : ''}</button></td>`; }).join('')}</tr>`).join('')}</tbody></table></div></section>`;
 }
 V.past = {
-  tab: 'school',
   html() {
     const l = pastSchools();
-    return `<header class="hd">${ibtn('go:school', '志望校へ', 'left')}<h1>過去問の記録</h1>${btn('padd:', '記録する', 'plus', 'pri')}</header>${rowBtn('go:exam', 'timer', '本番タイマーでとく', '試験時間と、大問ごとの時間配分をはかります')}
+    return `${subs('past')}${l.length ? `<div class="h2r top"><h2>過去問の記録</h2>${btn('padd:', '記録する', 'plus', 'pri')}</div>` : ''}${rowBtn('go:exam', 'timer', '本番タイマーでとく', '大問ごとの時間もはかれます')}
     ${l.length ? l.map(pastTable).join('') + `<p class="mut src">数字は、いちばん新しい回の得点率です。合格ラインをこえると、はなまるがつきます。</p>` : empty('fight', '過去問をといたら、得点を入れてみよう。<br>年度と科目の表になって、合格ラインとのさが見えます。', btn('padd:', '最初の1回を記録する', 'plus', 'pri'))}`;
   }
 };
-const pastRow = () => { const l = pasts(), z = l.at(-1); return `<div class="h2r"><h2>過去問の記録</h2>${btn('go:past', l.length ? '表を見る' : '記録をはじめる', 'chart')}</div><p class="mut">${z ? `${pastSchools().length}校・${new Set(l.map(x => x.sc + '|' + x.y)).size}年分。さいごは${mdw(z.d)}、${esc(shortN(z.sc))}の${z.y}年度 ${esc(z.sj)}で${z.pt}／${z.full}点。` : '年度と科目の表で、とき進めた分と得点率がひと目でわかります。'}</p>`; };
 A.padd = (e, a) => { const [sc, y, sj] = (a || '').split('|'); openSheet('pform', `|${sc || ''}|${y || ''}|${sj || ''}`); };
 SH.plist = id => {
   const z = M.past.get(id); if (!z) return; const l = pasts().filter(x => x.sc === z.sc && x.y === z.y && x.sj === z.sj);

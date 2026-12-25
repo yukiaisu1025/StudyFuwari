@@ -3,7 +3,7 @@ let hsay = null;
 const far = m => m >= 600 ? `約${Math.round(m / 60).toLocaleString()}時間` : hm(Math.max(1, m));
 V.home = {
   html() {
-    if (!hsay) hsay = talk(); const t = today(), al = altitude(), nx = nextMark(al), ls = lastMark(al), ex = nextExam(), p = P(), mn = dayMin(t), by = Object.entries(minsBySubj(t, t)).sort((a, b) => b[1] - a[1]), td = tasks().filter(x => x.date === t).sort((a, b) => a.done - b.done || byTime(a, b)), bks = homeBooks(), due = dueNotes(), dq = dueQ(), re = autoReflow.info;
+    if (!hsay) hsay = talk(); const t = today(), al = altitude(), nx = nextMark(al), ls = lastMark(al), ex = nextExam(), p = P(), mn = dayMin(t), by = Object.entries(minsBySubj(t, t)).sort((a, b) => b[1] - a[1]), td = tasks().filter(x => x.date === t).sort((a, b) => a.done - b.done || byTime(a, b)), bks = homeBooks(), nb = bookDay(t).length, due = dueAll(), re = autoReflow.info, room = Math.max(3, 6 - nb), any = totalMin() > 0;
     const pc = nx ? (al - ls.m) / (nx.m - ls.m) * 100 : 100;
     return `<section class="hero">${scene(al)}<div class="hin"><div class="htop"><button type="button" class="cd${ex ? '' : ' no'}" data-a="go:school">${ex ? `<small>${esc(ex.n.replace(/^.{2,3}[都道府県]立/, '').replace('高等学校', '高校'))}</small><b>${ex.d === 0 ? '今日' : `<span>あと</span>${ex.d}<span>日</span>`}</b><small>${esc(ex.l)}・${md(ex.date)}</small>` : '<small>志望校を入れると</small><b class="s">カウントダウン</b><small>がここに出ます</small>'}</button><div class="hbtn">${ibtn('go:room', 'フワリンの部屋', 'hanger')}${ibtn('go:config', '設定', 'gear')}</div></div>
       <button type="button" class="hs" data-a="hsay"><span class="sb">${esc(hsay.t)}</span>${fuwa(hsay.f, 'fl')}</button>
@@ -11,24 +11,45 @@ V.home = {
       <svg class="edge" viewBox="0 0 800 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46V30a60 40 0 0 1 100-8 70 46 0 0 1 120-4 62 40 0 0 1 110 2 76 48 0 0 1 130-4 60 40 0 0 1 104 4 72 46 0 0 1 124-2 60 40 0 0 1 112 14v14z"/></svg></section>
     <div class="body">${Store.demo ? `<div class="note"><p>サンプルのデータで動いています。ここでの変更は保存されません。</p>${btn('demoEnd', '自分のデータにもどる', 'undo')}</div>` : ''}
     ${re ? `<div class="note"><p>終わらなかった<b>${re.mv.length}こ</b>を、これからの日にふり分けておいたよ。</p><div class="act l">${btn('sheet:reinfo', '見る', 'cal')}${btn('reundo', '元に戻す', 'undo')}</div></div>` : ''}
-    ${!Store.demo && p.done && p.nw !== NEWS ? `<div class="note"><p><b>「勉強」タブができたよ。</b>172の単元の問題と解説</p><div class="act l">${btn('newsX', 'とじる', '')}${btn('sheet:news', '見る', 'ai')}</div></div>` : ''}
+    ${!Store.demo && p.done && p.nw !== NEWS ? `<div class="note"><p><b>画面を整理したよ。</b>メニューは5つになって、ノートとカードは「勉強」の中です。</p><div class="act l">${btn('newsX', 'とじる', '')}${btn('sheet:news', '見る', 'ai')}</div></div>` : ''}
+    ${first3()}
     <div class="go"><div class="gl"><small>きょう</small><b>${hm(mn)}</b>${goalHit(t) ? hana() : `<small>／ 目標 ${hm(p.goal)}</small>`}</div><div class="gb" role="img" aria-label="目標${hm(p.goal)}のうち${hm(mn)}">${by.map(([k, m]) => `<s style="width:${m / Math.max(p.goal, mn) * 100}%;background:${esc(subj(k).c)}"></s>`).join('')}</div>${by.length ? `<p class="gk">${by.map(([k, m]) => `<span>${chip(k)} ${hm(m)}</span>`).join('')}</p>` : ''}
-    <div class="act l">${btn('go:timer', T && !fresh() ? 'タイマーにもどる' : '勉強をはじめる', 'play', 'pri big')}${btn('go:share', 'カードにする', 'share', 'big')}</div></div>
-    ${due.length ? `<button type="button" class="rvrow" data-a="go:review">${ic('review')}<span><b>わすれかけのノートが${due.length}こ</b><small>${due.slice(0, 3).map(n => esc(n.title || '無題')).join('、')}</small></span>${ic('right')}</button>` : ''}${dueCn() ? `<button type="button" class="rvrow" data-a="${dueDecks().length > 1 ? 'go:cards' : 'cgo:' + dueDecks()[0].id}">${ic('cards')}<span><b>わすれかけのカードが${dueCn()}枚</b><small>${dueDecks().slice(0, 3).map(d => esc(d.name)).join('、')}</small></span>${ic('right')}</button>` : ''}
-    ${dq.length ? `<button type="button" class="rvrow" data-a="qdue">${ic('book')}<span><b>まちがえた問題が${dq.length}問、今日の復習</b><small>${dueNames(dq)}</small></span>${ic('right')}</button>` : ''}
-    <div class="two"><div><div class="h2r"><h2>今日のやること</h2>${btn('sheet:task||' + t, 'いれる', 'plus')}</div>${td.length || bks ? `<ul class="tasks">${bks}${td.map(x => taskRow(x)).join('')}</ul>` : `<p class="mut">まだ何も入っていません。${tasks().some(x => !x.done && x.date > t) ? '明日からの予定は「計画」にあります。' : 'まずは1つだけ、入れてみよう。'}</p>`}</div>
-    <div><div class="h2r"><h2>この7日間</h2>${btn('go:stats', 'くわしく', 'chart')}</div>${bars(Array.from({ length: 7 }, (_, i) => addD(t, i - 6)).map(d => ({ k: d, l: d === t ? '今日' : WD[toD(d).getDay()], by: minsBySubj(d, d), hit: goalHit(d) })))}
-    <div class="act l">${btn('go:ai', 'フワリンの作戦会議', 'ai')}</div></div></div></div>`;
+    <div class="act l">${btn('go:timer', T && !fresh() ? 'タイマーにもどる' : 'タイマーをはじめる', 'play', 'pri big')}${goalHit(t) ? btn('go:share', 'カードにする', 'share', 'big') : ''}</div></div>
+    ${due.all ? dueRow(due) : ''}
+    <div class="two"><div><div class="h2r"><h2>今日のやること</h2>${btn('sheet:task||' + t, 'いれる', 'plus')}</div>${td.length || bks ? `<ul class="tasks">${bks}${td.slice(0, room).map(x => taskRow(x)).join('')}</ul>${td.length > room ? btn('go:plan', `ほかの${td.length - room}こも見る`, 'cal') : ''}` : `<p class="mut">まだ何も入っていません。${tasks().some(x => !x.done && x.date > t) ? '明日からの予定は「計画」にあります。' : 'まずは1つだけ、入れてみよう。'}</p>`}</div>
+    <div>${any ? `<div class="h2r"><h2>この7日間</h2>${btn('go:stats', '記録', 'chart')}</div>${bars(Array.from({ length: 7 }, (_, i) => addD(t, i - 6)).map(d => ({ k: d, l: d === t ? '今日' : WD[toD(d).getDay()], by: minsBySubj(d, d), hit: goalHit(d) })))}` : ''}
+    <div class="more2">${any ? rowBtn('go:ai', 'ai', 'フワリンの作戦会議', '記録からのアドバイス。AIにも相談できる') : ''}${rowBtn('go:guide', 'bulb', '使いかた', 'どこで、なにができるか')}</div></div></div></div>`;
   }
 };
+const dueRow = a => `<button type="button" class="rvrow" data-a="go:review">${ic('review')}<span><b>今日の復習が${a.all}こ</b><small>${a.t}</small></span>${ic('right')}</button>`;
+// はじめての人に、まずやること3つ。ぜんぶできるか、とじるか、4日使うと消える
+const first3 = () => {
+  const p = P(); if (!p.done || Store.demo || p.f3 || M.days.size > 3) return '';
+  const l = [['sheet:task||' + today(), 'やることを1つ入れる', '宿題でも、ワークの1ページでも', tasks().length || books().length], ['go:timer', 'タイマーではかる', '1分で、フワリンが空を10mのぼる', totalMin() > 0], ['sheet:find|0', '志望校をえらぶ', 'まだなら、あとでもだいじょうぶ', targets().some(Boolean)]], n = l.filter(x => x[3]).length;
+  return n === 3 ? '' : `<section class="f3"><div class="h2r"><h2>はじめの3つ</h2>${btn('f3x', 'とじる', '', 'gh')}</div><ol>${l.map(([a, t, d, ok], i) => `<li class="${ok ? 'ok' : ''}"><button type="button" data-a="${a}"${ok ? ' disabled' : ''}>${ok ? hana('mini') : `<i>${i + 1}</i>`}<span><b>${t}</b><small>${ok ? 'できた！' : d}</small></span>${ok ? '' : ic('right')}</button></li>`).join('')}</ol></section>`;
+};
+A.f3x = () => setP({ f3: 1 });
 const homeBooks = () => { const f = plan.f; plan.f = ''; const r = bookRows(today()); plan.f = f; return r; };
 // 新しくなったことの案内（1つの版につき1回だけホームに出す）
 const NEWS = '1.4';
-SH.news = () => { if (!Store.demo && P().nw !== NEWS) setP({ nw: NEWS }); return { title: '新しくなったこと', html: `<ul class="nws">${[['edit', 'スタディーズ', '中学と高校の5教科、172の単元の問題がとけます。ヒントと解説つきで、点数はSからEで出ます。', 'go:learn', '下の「勉強」から'], ['book', 'アンダースタンド', '単元のポイントを、図とフワリンのひとことで短くまとめた解説です。', 'go:learn', '単元のページの「解説を読む」から'], ['review', 'まちがえた問題の復習', 'まちがえた問題は、1日後・3日後・7日後に自動で出しなおします。3回できたら卒業です。', 'go:learn', '「勉強」のいちばん上から'], ['sound', 'リスニングテスト', '英語の会話や放送を聞いて答える20題です。', 'uopen:e-listen', '中学英語の「入試対策」から']].map(([i, t, d, a, w]) => `<li>${ic(i)}<div><b>${t}</b><p>${d}</p><button type="button" class="lk" data-a="${a}">${w}</button></div></li>`).join('')}</ul>` }; };
+SH.news = () => { if (!Store.demo && P().nw !== NEWS) setP({ nw: NEWS }); return { title: '新しくなったこと', html: `<ul class="nws">${[['home', '画面の整理', '下のメニューを5つにしました。ノートと暗記カードは「勉強」、勉強の記録は「タイマー」、模試と過去問は「志望校」の、上のきりかえにあります。復習は1か所にまとめました。', 'go:guide', '使いかたを見る'], ['edit', 'スタディーズ', '中学と高校の5教科、172の単元の問題がとけます。ヒントと解説つきで、点数はSからEで出ます。', 'go:learn', '下の「勉強」から'], ['book', 'アンダースタンド', '単元のポイントを、図とフワリンのひとことで短くまとめた解説です。', 'go:learn', '単元のページの「解説を読む」から'], ['review', 'まちがえた問題の復習', 'まちがえた問題は、1日後・3日後・7日後に自動で出しなおします。3回できたら卒業です。', 'go:review', '「勉強」の「復習」から'], ['sound', 'リスニングテスト', '英語の会話や放送を聞いて答える20題です。', 'uopen:e-listen', '中学英語の「入試対策」から']].map(([i, t, d, a, w]) => `<li>${ic(i)}<div><b>${t}</b><p>${d}</p><button type="button" class="lk" data-a="${a}">${w}</button></div></li>`).join('')}</ul>` }; };
 A.newsX = () => setP({ nw: NEWS });
 A.hsay = () => { hsay = talk(); draw(); };
 SH.reinfo = () => ({ title: 'ふり分けた予定', html: `<p>大切なものから順に、1日の上限をこえない日へ入れました。</p>${moveList(autoReflow.info.mv.filter(m => M.tasks.has(m.id)))}<p class="mut">自動のふり分けは、設定で止められます。</p>` });
 A.reundo = () => { autoReflow.info.undo(); autoReflow.info = null; draw(); toast('元の日に戻しました'); };
+
+// ---- 使いかた：どこで、なにができるか ----
+const GUIDE = [
+  ['home', 'ホーム', '今日やることが、ここにそろう', [['go:room', 'フワリンの部屋', '勉強でたまるポイントで、着せかえと部屋づくり'], ['go:ai', 'フワリンの作戦会議', '記録からのアドバイス。AIにも相談できる'], ['go:config', '設定', '目標・科目・バックアップ']]],
+  ['cal', '計画', 'いつ、なにをやるか', [['go:plan', '予定', '終わらなかった分は、自動で次の日へ'], ['go:books', '問題集', 'ワークを入れると、1日に進むページ数を計算']]],
+  ['book', '勉強', 'といて、おぼえて、復習する', [['go:learn', '問題', '中学と高校の5教科。ヒントと解説つき'], ['go:cards', 'カード', '単語や年号を、めくっておぼえる'], ['go:notes', 'ノート', '文字・手書き・写真。答えをかくして、とき直せる'], ['go:review', '復習', 'わすれかけるころに、もう一度出てくる']]],
+  ['timer', 'タイマー', '勉強した時間をはかる', [['go:timer', 'タイマー', '集中と休けいをくり返す。1分で10mのぼる'], ['go:exam', '本番タイマー', '過去問を、大問ごとの時間をはかりながらとく'], ['go:stats', '記録', 'グラフ、続いた日数、見せられるカード画像']]],
+  ['flag', '志望校', 'めざす学校までの道のり', [['go:school', '志望校', '全国の高校・大学からさがす。入試までの日数も'], ['go:mocks', '模試', '偏差値のうつりかわりと、目標とのさ'], ['go:past', '過去問', '年度と科目の表で、得点率を見る']]]
+];
+V.guide = {
+  tab: 'home',
+  html() { return `<header class="hd">${ibtn('go:home', 'ホームへ', 'left')}<h1>使いかた</h1></header><p class="lead">下のメニューは5つ。ホームのほかは、画面の上のきりかえで中身をえらびます。</p><div class="gd">${GUIDE.map(([i, t, d, l]) => `<section><h2>${ic(i)}<span>${t}<small>${d}</small></span></h2><ul class="rl">${l.map(([a, n, x]) => `<li><button type="button" data-a="${a}"><b>${n}</b><small>${x}</small>${ic('right')}</button></li>`).join('')}</ul></section>`).join('')}</div>`; }
+};
 
 // ---- グラフ（科目ごとの積み上げ） ----
 function bars(rows) {
@@ -37,15 +58,15 @@ function bars(rows) {
 }
 const stt = { r: 'w', d: '' };
 V.stats = {
-  tab: 'home',
   html() {
     const t = today(), n = { w: 7, m: 30, q: 84 }[stt.r], from = addD(t, 1 - n), by = minsBySubj(from, t), tot = Object.values(by).reduce((a, b) => a + b, 0), pf = addD(from, -n), pt = Object.values(minsBySubj(pf, addD(from, -1))).reduce((a, b) => a + b, 0), ds = Array.from({ length: n }, (_, i) => addD(from, i)), act = ds.filter(d => daySec(d) >= 60).length;
     const rows = stt.r === 'w' ? ds.map(d => ({ k: d, l: d === t ? '今日' : WD[toD(d).getDay()], by: minsBySubj(d, d) })) : Array.from({ length: stt.r === 'm' ? 5 : 12 }, (_, i, L = stt.r === 'm' ? 5 : 12) => { const b = addD(t, -(L - 1 - i) * 7), a = addD(b, -6), m = minsBySubj(a, b), q = {}; Object.keys(m).forEach(k => q[k] = m[k] / 7); return { k: a, l: md(a), t: `${md(a)}〜${md(b)}の1日平均`, by: q }; });
     const st = addD(t, -((toD(t).getDay() + 6) % 7) - 15 * 7), lv = m => m <= 0 ? 0 : m < 30 ? 1 : m < P().goal * .6 ? 2 : m < P().goal ? 3 : 4; let hd = ''; for (let i = 0; i < 112; i++) { const d = addD(st, i), m = dayMin(d); hd += d > t ? '<i class="fu"></i>' : `<button type="button" class="l${lv(m)}" data-a="stday:${d}" data-tip="${mdw(d)}\n${m ? hm(m) : '記録なし'}" aria-label="${mdw(d)} ${hm(m)}" aria-pressed="${stt.d === d}"></button>`; }
     const sd = stt.d || t;
-    return `<header class="hd">${ibtn('go:home', 'ホームへ', 'left')}<h1>勉強の記録</h1>${seg('stp', stt.r, [['w', '7日'], ['m', '30日'], ['q', '12週']])}</header>
+    if (!totalMin()) return subs('stats') + empty('smile', 'タイマーで勉強をはかると、<br>グラフや続いた日数が、ここに出るよ。', `<div class="act c">${btn('go:timer', 'タイマーへ', 'timer', 'pri')}${btn('sheet:log|' + t, 'あとから記録をたす', 'plus')}</div>`);
+    return `${subs('stats')}<header class="hd">${seg('stp', stt.r, [['w', '7日'], ['m', '30日'], ['q', '12週']])}</header>
     <div class="nums"><p><small>合計</small><b>${hm(tot)}</b><small>${pt ? (tot >= pt ? `前より＋${hm(tot - pt)}` : `前より−${hm(pt - tot)}`) : ''}</small></p><p><small>勉強した日</small><b>${act}<span>／${n}日</span></b></p><p><small>連続</small><b>${streak()}<span>日</span></b></p><p><small>これまで</small><b>${hm(totalMin())}</b></p></div>
-    <div class="two"><div><h2>${stt.r === 'w' ? '日ごと' : '週ごとの1日平均'}</h2>${bars(rows)}<h2>科目ごと</h2>${tot ? `<table class="sbt"><tbody>${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, m], _, a) => `<tr><th>${chip(k)}</th><td><i><s style="width:${m / a[0][1] * 100}%;background:${esc(subj(k).c)}"></s></i></td><td>${hm(m)}</td><td>${Math.round(m / tot * 100)}％</td></tr>`).join('')}</tbody></table>` : '<p class="mut">この期間の記録はありません。</p>'}</div>
+    <div class="two"><div><div class="h2r"><h2>${stt.r === 'w' ? '日ごと' : '週ごとの1日平均'}</h2>${btn('go:share', 'カードにする', 'share')}</div>${bars(rows)}<h2>科目ごと</h2>${tot ? `<table class="sbt"><tbody>${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, m], _, a) => `<tr><th>${chip(k)}</th><td><i><s style="width:${m / a[0][1] * 100}%;background:${esc(subj(k).c)}"></s></i></td><td>${hm(m)}</td><td>${Math.round(m / tot * 100)}％</td></tr>`).join('')}</tbody></table>` : '<p class="mut">この期間の記録はありません。</p>'}</div>
     <div><h2>16週間のあしあと</h2><div class="heat">${hd}</div><p class="hk"><small>少ない</small><i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><small>目標達成</small></p><div class="dnv">${ibtn('stday:' + addD(sd, -1), '前の日', 'left')}<h2>${mdw(sd)}</h2>${sd < t ? ibtn('stday:' + addD(sd, 1), '次の日', 'right') : ''}<b>${hm(dayMin(sd))}</b></div>${day(sd).s.length ? logList(sd) : '<p class="mut">この日の記録はありません。</p>'}${btn('sheet:log|' + sd, 'あとから記録をたす', 'plus')}</div></div>`;
   }
 };
@@ -76,14 +97,14 @@ const SYNC = { local: 'この端末に保存しています。', sync: 'この�
 V.config = {
   tab: 'home', still: () => /INPUT|SELECT/.test(document.activeElement?.tagName) && document.activeElement.type !== 'checkbox',
   html() {
-    const p = P(); return `<header class="hd">${ibtn('go:home', 'ホームへ', 'left')}<h1>設定</h1></header><div class="two"><div>
-    <h2>あなたのこと</h2><div class="form"><div class="g2">${field('ニックネーム', `<input id="cN" data-c="cN" maxlength="16" value="${esc(p.name)}" placeholder="なくてもOK">`)}${field('学年', `<select id="cG" data-c="cG">${opt(Object.entries(GR), p.grade)}</select>`)}</div>${field('1日の目標', `<select id="cT" data-c="cT">${opt([30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 480, 600].map(m => [m, hm(m)]), p.goal)}</select>`)}
-    <fieldset class="fd"><legend>1日に入れる予定の上限</legend><div class="caps">${[1, 2, 3, 4, 5, 6, 0].map(i => `<label><span>${WD[i]}</span><select id="cap${i}" data-c="cap" data-i="${i}">${opt([0, 30, 60, 90, 120, 150, 180, 240, 300, 360, 480, 600].map(m => [m, m ? hm(m) : 'なし']), p.caps[i])}</select></label>`).join('')}</div></fieldset></div>
-    <h2>科目</h2><ul class="ed">${p.subjects.map(s => `<li><input type="color" id="sc-${s.id}" value="${esc(s.c)}" data-c="sjc" data-id="${s.id}" aria-label="${esc(s.name)}の色"><input id="sn-${s.id}" value="${esc(s.name)}" maxlength="12" data-c="sjn" data-id="${s.id}" aria-label="科目の名前">${s.id === 'etc' ? '<span class="ib"></span>' : ibtn('sjd:' + s.id, `${esc(s.name)}を消す`, 'trash')}</li>`).join('')}</ul><form data-f="sja" class="qf"><input id="sjN" name="n" maxlength="12" placeholder="科目をたす（例：情報、日本史）" autocomplete="off"><button class="ib pri" aria-label="追加">${ic('plus')}</button></form></div>
-    <div><h2>動き</h2>${[['auto', '終わらなかった予定を、次の日に自動でふり分ける'], ['chain', '集中と休けいを、自動で切りかえる'], ['sound', 'タイマーの音を鳴らす']].map(([k, l]) => `<label class="sw"><input type="checkbox" id="c-${k}" data-c="csw" data-k="${k}"${p[k] ? ' checked' : ''}><span>${l}</span></label>`).join('')}
-    <h2>データ</h2><p class="mut" id="sync">${Store.demo ? 'サンプルのデータを表示しています。' : WEB && Store.status === 'local' ? '記録は、この端末のこのブラウザの中だけに保存します。機種変更のときや、もしものときのために、ときどきバックアップを書き出しておいてね。写真もいっしょに入ります。' : SYNC[Store.status] || SYNC.local}</p><div class="act l">${btn('expo', 'バックアップを書き出す', 'save')}<label class="btn">${ic('undo')}<span>バックアップを読みこむ</span><input type="file" id="impo" accept=".json,application/json" data-c="impo"></label>${Store.demo ? btn('demoEnd', '自分のデータにもどる', 'undo') : btn('demo', 'サンプルで試す', 'ai')}${btn('sheet:wipe', 'すべて消す', 'trash', 'dng')}</div>
-    ${WEB ? appHtml() : ''}<h2>このアプリについて</h2><div class="about"><img src="img/icon-192.png" alt="StudyFuwariのアイコン" width="192" height="192"><p><b>StudyFuwari</b><br>Ver Beta<small>（1.4）</small><br><small>勉強した時間だけ、フワリンと空へのぼる学習管理アプリ。</small></p></div><div class="act l">${btn('sheet:news', '新しくなったこと', 'ai')}</div>${WEB ? '' : '<claude-share></claude-share>'}
-    <p class="mut">学校の一覧は、文部科学省「学校コード一覧」（2026年5月1日時点・暫定版）を加工して作成。公立高校の入試日は2027年度のもので、2026年12月に確認しました（福島県と島根県は未確認）。変わることがあるので、募集要項でたしかめてください。</p></div></div>`;
+    const p = P(), cw = [...new Set([1, 2, 3, 4, 5].map(i => p.caps[i]))]; return `<header class="hd">${ibtn('go:home', 'ホームへ', 'left')}<h1>設定</h1></header><div class="two"><div>
+    <h2>あなたのこと</h2><div class="form"><div class="g2">${field('ニックネーム', `<input id="cN" data-c="cN" maxlength="16" value="${esc(p.name)}" placeholder="なくてもOK">`)}${field('学年', `<select id="cG" data-c="cG">${opt(Object.entries(GR), p.grade)}</select>`)}</div>${field('1日の目標', `<select id="cT" data-c="cT">${opt([30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 480, 600].map(m => [m, hm(m)]), p.goal)}</select>`)}</div>
+    <div class="folds">${fold('caps', '1日に入れる予定の上限', cw.length > 1 ? '曜日ごとに決めています' : `平日 ${cw[0] ? hm(cw[0]) : 'なし'}・土 ${p.caps[6] ? hm(p.caps[6]) : 'なし'}・日 ${p.caps[0] ? hm(p.caps[0]) : 'なし'}`, `<div class="caps">${[1, 2, 3, 4, 5, 6, 0].map(i => `<label><span>${WD[i]}</span><select id="cap${i}" data-c="cap" data-i="${i}">${opt([0, 30, 60, 90, 120, 150, 180, 240, 300, 360, 480, 600].map(m => [m, m ? hm(m) : 'なし']), p.caps[i])}</select></label>`).join('')}</div>`)}
+    ${fold('subj', '科目の名前と色', p.subjects.map(s => esc(s.name)).join('・'), `<ul class="ed">${p.subjects.map(s => `<li><input type="color" id="sc-${s.id}" value="${esc(s.c)}" data-c="sjc" data-id="${s.id}" aria-label="${esc(s.name)}の色"><input id="sn-${s.id}" value="${esc(s.name)}" maxlength="12" data-c="sjn" data-id="${s.id}" aria-label="科目の名前">${s.id === 'etc' ? '<span class="ib"></span>' : ibtn('sjd:' + s.id, `${esc(s.name)}を消す`, 'trash')}</li>`).join('')}</ul><form data-f="sja" class="qf"><input id="sjN" name="n" maxlength="12" placeholder="科目をたす（例：情報、日本史）" autocomplete="off"><button class="ib pri" aria-label="追加">${ic('plus')}</button></form>`)}</div>
+    <h2>動き</h2>${[['auto', '終わらなかった予定を、次の日に自動でふり分ける'], ['chain', '集中と休けいを、自動で切りかえる'], ['sound', 'タイマーの音を鳴らす']].map(([k, l]) => `<label class="sw"><input type="checkbox" id="c-${k}" data-c="csw" data-k="${k}"${p[k] ? ' checked' : ''}><span>${l}</span></label>`).join('')}</div>
+    <div><h2>データ</h2><p class="mut" id="sync">${Store.demo ? 'サンプルのデータを表示しています。' : WEB && Store.status === 'local' ? '記録は、この端末のこのブラウザの中だけに保存します。機種変更のときや、もしものときのために、ときどきバックアップを書き出しておいてね。写真もいっしょに入ります。' : SYNC[Store.status] || SYNC.local}</p><div class="act l">${btn('expo', 'バックアップを書き出す', 'save')}<label class="btn">${ic('undo')}<span>バックアップを読みこむ</span><input type="file" id="impo" accept=".json,application/json" data-c="impo"></label>${Store.demo ? btn('demoEnd', '自分のデータにもどる', 'undo') : btn('demo', 'サンプルで試す', 'ai')}${btn('sheet:wipe', 'すべて消す', 'trash', 'dng')}</div>
+    <h2>このアプリについて</h2><div class="about"><img src="img/icon-192.png" alt="StudyFuwariのアイコン" width="192" height="192"><p><b>StudyFuwari</b><br>Ver Beta<small>（1.4）</small><br><small>勉強した時間だけ、フワリンと空へのぼる学習管理アプリ。</small></p></div><div class="act l">${btn('go:guide', '使いかた', 'bulb')}${btn('sheet:news', '新しくなったこと', 'ai')}</div>${WEB ? '' : '<claude-share></claude-share>'}
+    <div class="folds">${WEB && !installed() ? fold('inst', 'アプリとして使う', 'ホーム画面に追加する', appHtml()) : ''}${fold('src', '学校の一覧と入試日について', '', `<p class="mut">学校の一覧は、文部科学省「学校コード一覧」（2026年5月1日時点・暫定版）を加工して作成。公立高校の入試日は2027年度のもので、2026年12月に確認しました（福島県と島根県は未確認）。変わることがあるので、募集要項でたしかめてください。</p>`)}</div></div></div>`;
   }
 };
 A.cN = (e, v) => setP({ name: v.trim() }); A.cG = (e, v) => setP({ grade: v }); A.cT = (e, v) => setP({ goal: +v }); A.cap = (e, v) => { const c = [...P().caps]; c[+e.dataset.i] = +v; setP({ caps: c }); }; A.csw = e => setP({ [e.dataset.k]: e.checked });
@@ -98,7 +119,7 @@ A.wipe = async () => { closeSheet(); if (Store.demo) { demoEnd(); return; } awai
 // ---- ブラウザ版：ホーム画面への追加と、オフラインの準備 ----
 let instEv = null;
 const installed = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone === true, isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const appHtml = () => installed() ? '' : `<h2>アプリとして使う</h2><p class="mut">ホーム画面に追加すると、アプリのように開けて、電波がないところでも使えます。記録も消えにくくなります。</p>${instEv ? `<div class="act l">${btn('inst', 'ホーム画面に追加', 'plus', 'pri')}</div>` : isIOS ? '<ol class="how"><li>Safariでこのページをひらく</li><li>共有ボタン（四角から上に矢印）をおす</li><li>「ホーム画面に追加」をえらぶ</li></ol><p class="mut">先にブラウザで記録をつけていたら、バックアップで移してね。ホーム画面のアプリとSafariでは、記録が別々になります。</p>' : '<p class="mut">ブラウザのメニューの「ホーム画面に追加」や「アプリをインストール」からできます。</p>'}`;
+const appHtml = () => `<p class="mut">ホーム画面に追加すると、アプリのように開けて、電波がないところでも使えます。記録も消えにくくなります。</p>${instEv ? `<div class="act l">${btn('inst', 'ホーム画面に追加', 'plus', 'pri')}</div>` : isIOS ? '<ol class="how"><li>Safariでこのページをひらく</li><li>共有ボタン（四角から上に矢印）をおす</li><li>「ホーム画面に追加」をえらぶ</li></ol><p class="mut">先にブラウザで記録をつけていたら、バックアップで移してね。ホーム画面のアプリとSafariでは、記録が別々になります。</p>' : '<p class="mut">ブラウザのメニューの「ホーム画面に追加」や「アプリをインストール」からできます。</p>'}`;
 A.inst = async () => { const e = instEv; if (!e) return; instEv = null; e.prompt(); await e.userChoice; redraw(); };
 if (WEB) {
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; if (view === 'config') redraw(); }); addEventListener('appinstalled', () => { instEv = null; toast('ホーム画面に追加しました'); if (view === 'config') redraw(); });

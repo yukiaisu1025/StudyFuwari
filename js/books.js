@@ -39,7 +39,6 @@ function bPace(b) {
 const jobOf = id => { if (!id) return null; if (id.startsWith('b:')) { const b = M.books.get(id.slice(2)); return b ? { title: b.name, sj: b.sj, b } : null; } if (id.startsWith('u:')) { const u = UN.get(id.slice(2)); return u ? { title: u.name, sj: u.sj } : null; } return M.tasks.get(id) || null; };
 const bSec = id => { let s = 0; for (const d of M.days.values()) d.s.forEach(x => { if (x.t === 'b:' + id) s += x.sec; }); return s; };
 
-const planTabs = v => `<div class="ntb">${seg('go', v, [['plan', '予定'], ['books', '問題集']])}</div>`;
 const bBar = (b, q = 0) => { const a = bAll(b), n = bDone(b), base = Math.max(0, bTo(b, addD(today(), -1))), to = Math.min(a, base + q); return `<i class="bbar" role="img" aria-label="${Math.floor(n / a * 100)}パーセントまで進んだ"><s style="width:${n / a * 100}%"></s>${q && to > n ? `<u style="left:${n / a * 100}%;width:${(to - n) / a * 100}%"></u>` : ''}${Array.from({ length: b.laps - 1 }, (_, i) => `<em style="left:${(i + 1) / b.laps * 100}%"></em>`).join('')}</i>`; };
 // 「やること」と同じ形の1行（ホームと計画に出す）
 function bookRow(b, n, d = today()) {
@@ -56,8 +55,8 @@ V.books = {
   tab: 'plan',
   html() {
     const l = books(), t = today(), go1 = l.filter(b => quota(b) > 0), left = go1.filter(b => !bHit(b)), mn = bookMin(t, 1), cap = P().caps[toD(t).getDay()], all = bookMin(t);
-    return `<header class="hd"><h1>問題集</h1>${btn('sheet:bform|', '問題集を入れる', 'plus', 'pri')}</header>${planTabs('books')}
-    ${l.length ? `${go1.length ? `<p class="load"><b>今日のぶん</b><span>${left.length ? `のこり${left.length}さつ・約${hm(Math.max(1, mn))}` : 'ぜんぶ終わり！'}</span>${all > cap ? '<span class="rd">1日の上限をこえています。いつまでを、のばしてみてね</span>' : ''}</p><ul class="tasks">${go1.map(b => bookRow(b, quota(b))).join('')}</ul>` : ''}
+    return `${subs('books')}
+    ${l.length ? `<div class="h2r top"><h2>${go1.length ? '今日のぶん' : '問題集'}</h2>${btn('sheet:bform|', '問題集を入れる', 'plus', 'pri')}</div>${go1.length ? `<p class="load"><span>${left.length ? `のこり${left.length}さつ・約${hm(Math.max(1, mn))}` : 'ぜんぶ終わり！'}</span>${all > cap ? '<span class="rd">1日の上限をこえています。いつまでを、のばしてみてね</span>' : ''}</p><ul class="tasks">${go1.map(b => bookRow(b, quota(b))).join('')}</ul>` : ''}
     <h2>進みぐあい</h2><ul class="bks">${l.map(b => { const a = bAll(b), n = bDone(b), f = bFin(b), p = bPace(b), pl = bPlan(b), nx = Object.keys(pl).find(d => d >= t); return `<li style="--c:${esc(subj(b.sj).c)}"><button type="button" data-a="sheet:book|${b.id}"><span class="bt"><b>${esc(b.name)}</b><strong>${Math.floor(n / a * 100)}<small>％</small></strong></span>${bBar(b, quota(b))}<small>${f ? 'やりきった！' : `${chip(b.sj)}<span>のこり${cntU(b, a - n)}</span><span class="${bLate(b) ? 'rd' : ''}">${md(b.by)}まで${bLate(b) ? '（すぎています）' : ''}</span><span>1日${cntU(b, pl[nx] || 0)}</span>`}</small>${!f && p && !bLate(b) ? `<small class="${p.end <= b.by ? '' : 'rd'}">${p.end <= b.by ? `いまのペースなら、${md(p.end)}に終わるよ` : `いまのペースだと、${md(p.end)}までかかりそう`}</small>` : ''}${f ? hana() : ''}</button></li>`; }).join('')}</ul>`
       : empty('sparkle', 'ワークや参考書を入れると、<br>「1日何ページやれば間に合うか」を毎日計算するよ。', btn('sheet:bform|', '最初の1さつを入れる', 'plus', 'pri'))}`;
   }

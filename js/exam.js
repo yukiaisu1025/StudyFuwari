@@ -25,12 +25,11 @@ const XC = ['var(--l3)', 'var(--l4)'];
 const exBar = (ps, lim, cur = -1) => `<div class="xbar" role="img" aria-label="${ps.map((m, i) => `大問${i + 1}は${m}分`).join('、')}">${ps.map((m, i) => `<s class="${i === cur ? 'on' : ''}" style="flex:${m} 1 0;background:${XC[i % 2]}"><b>${m / lim > .07 ? i + 1 : ''}</b></s>`).join('')}${lim > ps.reduce((a, b) => a + b, 0) ? `<s class="r" style="flex:${lim - ps.reduce((a, b) => a + b, 0)} 1 0"></s>` : ''}</div>`;
 
 V.exam = {
-  tab: 'timer',
   html() {
-    const head = b => `<header class="hd">${ibtn('go:timer', 'タイマーへ', 'left')}<h1>本番タイマー</h1>${b || ''}</header>`;
-    if (X.on && X.fin) return head() + exResult(); if (X.on) return head() + exRun();
+    const head = subs('exam');
+    if (X.on && X.fin) return head + exResult(); if (X.on) return head + exRun();
     if (!xset) exSetup(P().subjects[0].id); const s = xset, r = xRest(), lims = [30, 45, 50, 60, 80, 90, 100, 120], ys = Array.from({ length: 16 }, (_, i) => +today().slice(0, 4) + 1 - i), names = [...new Set([...targets().filter(Boolean).map(t => t.n), ...pastSchools(), ...(s.sc ? [s.sc] : [])])]; if (!lims.includes(s.lim)) lims.push(s.lim);
-    return `${head(btn('go:past', '過去問', 'chart'))}<p class="lead">過去問を、本番と同じ時間でとこう。<b>大問ごとの時間</b>をはかって、使いすぎたところを見つけます。</p>
+    return `${head}<p class="lead">過去問を、本番と同じ時間でとこう。<b>大問ごとの時間</b>をはかって、使いすぎたところを見つけます。</p>
     <div class="two"><div><h2>科目</h2><div class="pick">${P().subjects.map(x => `<button type="button" data-a="xsj:${x.id}" style="--c:${esc(x.c)}" aria-pressed="${x.id === s.sj}"><span>${esc(x.name)}</span></button>`).join('')}</div>
     <h2>試験時間</h2><div class="qd xl">${lims.sort((a, b) => a - b).map(m => `<button type="button" data-a="xlim:${m}" aria-pressed="${m === s.lim}">${m}分</button>`).join('')}</div>
     <details class="more"${s.sc ? '' : ' open'}><summary>どの過去問？　${s.sc ? `${esc(shortN(s.sc))}　${s.y}年度` : 'えらんでいません'}</summary><div class="g2">${field('学校', `<select id="xS" data-c="xsc">${opt([['', 'えらばない'], ...names.map(n => [n, shortN(n)])], s.sc)}</select>`)}${field('年度', `<select id="xY" data-c="xy">${opt(ys.map(y => [y, y + '年度']), s.y)}</select>`)}</div><p class="mut">えらんでおくと、とき終わったあとに得点をすぐ記録できます。</p></details></div>

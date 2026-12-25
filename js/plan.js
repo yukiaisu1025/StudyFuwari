@@ -48,7 +48,7 @@ A.tick = (el, id) => {
 
 const examsOn = d => targets().flatMap((t, i) => t ? (t.exams || []).filter(e => e.d === d).map(e => ({ ...e, n: t.n, i })) : []);
 function dayHtml() {
-  const d = plan.d, list = onDay(d), bks = bookRows(d), timed = list.filter(t => t.start), rest = list.filter(t => !t.start), L = dayLoad(d), mo = addD(d, -((toD(d).getDay() + 6) % 7)), rv = notes().filter(n => n.rev && (d === today() ? n.rev.n <= d : n.rev.n === d));
+  const d = plan.d, list = onDay(d), bks = bookRows(d), timed = list.filter(t => t.start), rest = list.filter(t => !t.start), L = dayLoad(d), mo = addD(d, -((toD(d).getDay() + 6) % 7)), rv = d === today() ? [] : notes().filter(n => n.rev && n.rev.n === d), ra = d === today() && dueAll();
   let tl = '';
   if (timed.length) {
     const mins = t => +t.start.slice(0, 2) * 60 + +t.start.slice(3), a = Math.floor(Math.min(...timed.map(mins)) / 60), b = Math.min(24, Math.ceil(Math.max(...timed.map(t => mins(t) + (t.est || 30))) / 60)), H = 64, now = new Date(), nm = now.getHours() * 60 + now.getMinutes();
@@ -64,7 +64,7 @@ function dayHtml() {
   <p class="load"><b>${mdw(d)}</b><span>予定 ${hm(L.l)}／1日の上限 ${hm(L.c)}</span>${L.over ? '<span class="rd">ちょっとつめこみすぎかも</span>' : ''}</p>
   ${tl}${bks || rest.length ? `<ul class="tasks">${bks}${rest.map(t => taskRow(t)).join('')}</ul>` : ''}
   ${timed.some(t => !t.done) ? `<details class="more"><summary>時間を決めた予定にチェックをつける</summary><ul class="tasks">${timed.map(t => taskRow(t)).join('')}</ul></details>` : timed.length ? `<ul class="tasks">${timed.map(t => taskRow(t)).join('')}</ul>` : ''}
-  ${rv.length ? `<button type="button" class="rvrow" data-a="go:review">${ic('review')}<span><b>復習 ${rv.length}こ</b><small>${rv.slice(0, 3).map(n => esc(n.title || '無題')).join('、')}</small></span>${ic('right')}</button>` : ''}
+  ${ra && ra.all ? dueRow(ra) : ''}${rv.length ? `<button type="button" class="rvrow" data-a="go:review">${ic('review')}<span><b>ノートの復習 ${rv.length}こ</b><small>${rv.slice(0, 3).map(n => esc(n.title || '無題')).join('、')}</small></span>${ic('right')}</button>` : ''}
   ${!list.length && !bks ? empty('question', plan.f ? 'この科目の予定はありません。' : 'この日の予定は、まだありません。<br>やることを1つだけ入れてみよう。', btn('sheet:task|', '予定をいれる', 'plus', 'pri')) : ''}`;
 }
 function weekHtml() {
@@ -79,13 +79,13 @@ function monthHtml() {
 V.plan = {
   html() {
     const od = overdue().length, someday = tasks().filter(t => !t.date && !t.done);
-    return `<header class="hd"><h1>計画</h1>${seg('pmode', plan.mode, [['day', '日'], ['week', '週'], ['month', '月']])}</header>${planTabs('plan')}
-    <div class="bar">${ibtn('pstep:-1', '前へ', 'left')}<button type="button" class="lk" data-a="pday:${today()}">今日</button>${ibtn('pstep:1', '次へ', 'right')}<select id="pfil" data-c="pfil" aria-label="科目でしぼりこむ">${opt([['', 'すべての科目'], ...P().subjects.map(s => [s.id, s.name])], plan.f)}</select>${btn('sheet:task||' + plan.d, 'いれる', 'plus', 'pri')}</div>
+    return `${subs('plan')}<header class="hd">${seg('pmode', plan.mode, [['day', '日'], ['week', '週'], ['month', '月']])}${btn('sheet:task||' + plan.d, 'いれる', 'plus', 'pri')}</header>
+    <div class="bar">${ibtn('pstep:-1', '前へ', 'left')}<button type="button" class="lk" data-a="pday:${today()}">今日</button>${ibtn('pstep:1', '次へ', 'right')}<select id="pfil" data-c="pfil" aria-label="科目でしぼりこむ">${opt([['', 'すべての科目'], ...P().subjects.map(s => [s.id, s.name])], plan.f)}</select></div>
     ${od ? `<div class="note red"><p><b>${od}こ</b>が、終わらないまま残っています。</p>${btn('sheet:reflow', 'ふり分ける', 'move')}</div>` : ''}
     <div class="two"><div>${plan.mode === 'day' ? dayHtml() : plan.mode === 'week' ? weekHtml() : monthHtml()}</div>
     <aside><h2>いつかやる</h2>${someday.length ? `<ul class="tasks">${someday.map(t => taskRow(t)).join('')}</ul>` : '<p class="mut">日を決めていないことを、ここにためておけます。</p>'}
     <form data-f="quick" class="qf"><input id="qk" name="t" maxlength="60" placeholder="思いついたことをメモ" autocomplete="off" aria-label="いつかやることを追加"><button class="ib pri" aria-label="追加">${ic('plus')}</button></form>
-    <h2>AIにまかせる</h2><p class="mut">志望校・残り日数・最近の記録から、2週間の予定を組みなおします。</p>${WEB ? btn('sheet:aiask|opt', '予定を組みなおす', 'ai') : btn('go:ai', '予定を最適化', 'ai')}</aside></div>`;
+    ${rowBtn(WEB ? 'sheet:aiask|opt' : 'go:ai', 'ai', 'AIにまかせる', '志望校と残り日数から、2週間の予定を組みなおす')}</aside></div>`;
   }
 };
 A.pmode = (e, v) => { plan.mode = v; draw(); };

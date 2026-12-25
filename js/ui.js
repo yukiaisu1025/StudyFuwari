@@ -39,8 +39,27 @@ const rowBtn = (a, i, t, s, cls = '') => `<button type="button" class="rvrow pl 
 const bubble = (f, t, cls = '') => `<div class="say ${cls}">${fuwa(f)}<p>${esc(t)}</p></div>`;
 const empty = (f, t, b = '') => `<div class="empty">${fuwa(f)}<p>${t}</p>${b}</div>`;
 
+// ひらくと出てくる部分。ひらいたかどうかは、描きなおしてもおぼえておく
+const FO = new Set(), fold = (k, t, s, html) => `<details class="fold" data-fo="${k}"${FO.has(k) ? ' open' : ''}><summary><span><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span></summary><div>${html}</div></details>`;
+document.addEventListener('toggle', e => { const k = e.target.dataset?.fo; if (k) FO[e.target.open ? 'add' : 'delete'](k); }, true);
+
 const A = {}, F = {}, SH = {}, V = {};   // 操作・フォーム・シート・画面
 let view = 'home', sheet = null;
+
+// ---- 画面の地図：下のメニューは5つ。ホームのほかは、上のきりかえで中の画面をえらぶ ----
+const SUBS = {
+  plan: [['plan', '予定'], ['books', '問題集']],
+  learn: [['learn', '問題'], ['cards', 'カード'], ['notes', 'ノート'], ['review', '復習']],
+  timer: [['timer', 'タイマー'], ['exam', '本番タイマー'], ['stats', '記録']],
+  school: [['school', '志望校'], ['mocks', '模試'], ['past', '過去問']]
+};
+const SUBOF = Object.fromEntries(Object.entries(SUBS).flatMap(([t, l]) => l.map(([v]) => [v, t]))), TABN = { plan: '計画', learn: '勉強', timer: 'タイマー', school: '志望校' };
+const tabOf = v => SUBOF[v] || V[v].tab || v;
+let lastLearn = 'learn';                 // 「勉強」は、前に見ていたところ（ノートなど）をひらく
+const subs = v => { const t = SUBOF[v], n = dueAll().all; return `<nav class="sub" aria-label="${TABN[t]}の中">${SUBS[t].map(([k, l]) => `<button type="button" data-a="go:${k}"${k === v ? ' aria-current="page"' : ''}>${l}${k === 'review' && n ? `<em>${n}</em>` : ''}</button>`).join('')}</nav><h1 class="vh">${SUBS[t].find(x => x[0] === v)[1]}</h1>`; };
+A.tab = (el, t) => { closeSheet(); go(t === 'learn' && SUBOF[view] !== 'learn' ? lastLearn : t); };
+// 今日の復習：まちがえた問題・カード・ノートを、ひとまとめに数える
+const dueAll = () => { const q = dueQ().length, c = dueCn(), n = dueNotes().length; return { q, c, n, all: q + c + n, t: [q && `問題${q}`, c && `カード${c}`, n && `ノート${n}`].filter(Boolean).join('・') }; };
 
 function toast(t, undo) {
   const d = $('#sheet'), el = $('#toast'); (d.open ? d : document.body).append(el); el.innerHTML = `<span>${esc(t)}</span>${undo ? '<button type="button">元に戻す</button>' : ''}`; el.classList.add('on');
@@ -71,7 +90,7 @@ document.addEventListener('change', e => { const c = e.target.dataset.c; if (c &
 function go(v, keep) {
   if (!V[v]) v = 'home';
   if (V[view]?.leave && view !== v) V[view].leave();
-  view = v; draw(); if (!keep) scrollTo(0, 0);
+  view = v; if (SUBOF[v] === 'learn') lastLearn = v; draw(); if (!keep) scrollTo(0, 0);
   if (location.hash.slice(1) !== v) { try { history.replaceState(null, '', '#' + v); } catch (e) { } }
 }
 A.go = (el, v) => { closeSheet(); go(v); };
@@ -79,8 +98,8 @@ let dq = 0;
 function draw() {
   dq = 0; const s = V[view], main = $('#view'), y = scrollY;
   main.className = 'v-' + view; main.innerHTML = s.html(); s.init?.(main);
-  $$('.tabs button').forEach(b => { const on = b.dataset.a.split(':')[1].split(',').includes(s.tab || view); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
-  $('#due').textContent = dueNotes().length + dueDecks().length || ''; $('#dueq').textContent = dueQ().length || ''; scrollTo(0, y);
+  $$('.tabs button').forEach(b => { const on = b.dataset.a === 'tab:' + tabOf(view); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
+  $('#due').textContent = dueAll().all || ''; scrollTo(0, y);
 }
 const redraw = () => { if (!dq) dq = requestAnimationFrame(() => { if (V[view].still?.()) { dq = 0; return; } draw(); }); };
 

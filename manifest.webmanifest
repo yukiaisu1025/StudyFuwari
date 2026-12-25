@@ -18,6 +18,7 @@
   "shortcuts": [
     { "name": "タイマー", "url": "./#timer" },
     { "name": "計画", "url": "./#plan" },
+    { "name": "復習", "url": "./#review" },
     { "name": "ノート", "url": "./#notes" }
   ]
 }
