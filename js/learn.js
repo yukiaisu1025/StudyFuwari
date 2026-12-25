@@ -195,7 +195,7 @@ V.quiz = {
     <section class="qc${it.done ? it.ok ? ' ok' : ' ng' : ''}">${q.passage ? `<div class="psg${enT(q) ? ' en' : ''}" tabindex="0">${fm(q.passage)}</div>` : ''}<div class="qt">${fm(q.fig ? q.q.replace(/右の(?=図|表|グラフ|地図)/g, '下の') : q.q)}</div>${it.m === 'fi' && q.fig ? figFill(it, q) : q.fig ? `<div class="fig">${SG.fig.render(q.fig)}</div>` : ''}</section>
     ${tPaper(it, q)}
     ${tw || (it.done && it.fw && (it.fg || it.u === it.fw)) ? '' : qArea(it, q)}
-    ${it.hint && !it.done ? bubble('question', tcHint(it.id) || fline(q.hint || 'まずは、問題文をゆっくり読んでみよう。'), 'sm') : ''}
+    ${it.hint && !it.done && !it.j ? bubble('question', hintT(it, q), 'sm') : ''}
     ${it.done ? qBack(it, q) + tTip(it) : ''}
     <div class="qft${tw ? ' tw' : ''}">${tw ? tFoot() : it.done ? btn('qnext', qz.i + 1 >= n ? '結果を見る' : 'つぎの問題', 'right', 'pri big') : `${btn('qhint', 'ヒント', 'bulb', it.hint ? 'off' : '')}${it.m === 'ch' ? btn('qskip', 'わからない', '') : btn('qans', it.m === 'es' ? '採点する' : '答える', 'check', 'pri big')}`}</div>`;
   },
@@ -217,7 +217,7 @@ function qMark(it, u, ok) {
 }
 A.qpick = (e, i) => { const it = qItem(), c = it?.o?.[i]; if (it && it.m === 'ch' && !it.done && !tWait(it) && c !== it.fw) qMark(it, c, c === String(qOf(it).a)); };
 A.qskip = () => { const it = qItem(); if (it && !it.done) qMark(it, '', false); };
-A.qhint = () => { const it = qItem(); if (!it || it.done || it.hint) return; it.hint = 1; qSave(); draw(); $('#view .say')?.scrollIntoView({ block: 'nearest' }); };
+A.qhint = () => { const it = qItem(); if (!it || it.done || it.hint) return; it.hint = 1; qSave(); draw(); $$('#view .say').at(-1)?.scrollIntoView({ block: 'nearest' }); };
 A.qput = (e, k) => { const it = qItem(); if (!it || it.done) return; it.p.push(+k); draw(); }; A.qun = (e, k) => { const it = qItem(); if (!it || it.done) return; it.p.splice(+k, 1); draw(); };
 A.qkey = (e, c) => { const v = $('#qA'); if (!v) return; let s = v.selectionStart ?? v.value.length, t = v.selectionEnd ?? s; if (c === 'BS') { if (s === t && s) s--; c = ''; } v.value = v.value.slice(0, s) + c + v.value.slice(t); qItem().u = v.value; if (document.activeElement === v || matchMedia('(pointer:fine)').matches) v.focus({ preventScroll: true }); v.setSelectionRange(s + c.length, s + c.length); };
 A.qans = () => {

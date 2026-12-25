@@ -15,7 +15,7 @@ const TASK = [['smile', 'できた！ これであってる？'], ['question', '
 const tcOf = id => { const [k, i] = qsp(id); return sdoc(k).tc?.[i]; };
 const tcAll = () => [...M.study.values()].filter(d => UN.has(d.id.replace('_adv', ''))).flatMap(d => Object.entries(d.tc || {}).map(([i, x]) => ({ id: keyOf(d.id) + '-' + i, ...x }))).sort((a, b) => b.at - a.at);
 const tcHabit = (l = tcAll()) => { const n = {}; l.forEach(x => { if (x.c) n[x.c] = (n[x.c] || 0) + (x.n || 1); }); return Object.entries(n).sort((a, b) => b[1] - a[1]); };
-const tcHint = id => { const x = tcOf(id); return x?.t ? `前に、きみが教えてくれたコツ。「${x.t}」` : x?.c ? `前は「${x.c}」でまちがえたって、教えてくれたよ。` : ''; };
+const tcHint = id => { const x = tcOf(id); return x?.t ? `前に、きみが教えてくれたコツ。「${x.t.replace(/「/g, '『').replace(/」/g, '』')}」` : x?.c ? `前は「${x.c}」でまちがえたって、教えてくれたよ。` : ''; };
 function tSave(it) {
   if (!it?.done || !it.fw || (it.tp === undefined && it.tt === undefined)) return; const [k, i] = qsp(it.id), d = clone(sdoc(k)), o = d.tc?.[i] || {}, c = it.tp ?? o.c ?? '', t = (it.tt ?? o.t ?? '').trim().slice(0, 60); if (c === (o.c || '') && t === (o.t || '') && it.tn) return;
   d.tc = { ...d.tc }; if (c || t) { d.tc[i] = { at: Date.now(), c, t, n: (o.n || 0) + (it.tn ? 0 : 1) }; it.tn = 1; const l = Object.keys(d.tc); if (l.length > 60) delete d.tc[l.sort((a, b) => d.tc[a].at - d.tc[b].at)[0]]; } else delete d.tc[i];
@@ -45,12 +45,13 @@ A.qwr = (e, id) => { const t = today(), all = [...wrongs(id), ...wrongs(id + '@a
 A.tnow = () => { const l = (qz?.it || []).filter(x => x.done && !x.ok).map(x => x.id).slice(0, TMAX), u = l.length && uOf(qsp(l[0])[0]); if (u) qNew(() => tOpen(l, 'rv:' + u.id)); };
 
 // ---- 答案と丸つけ ----
+const hintT = (it, q) => tcHint(it.id) || fline(q.hint || 'まずは、問題文をゆっくり読んでみよう。');   // 答案があるときは、フワリンのふきだしがヒントに変わる（入力らんの下だと、ボタンにかくれるため）
 const batu = '<svg class="btu" viewBox="0 0 100 100" fill="none" stroke-linecap="round" aria-hidden="true"><path pathLength="1" d="M20 22Q48 46 80 80"/><path pathLength="1" d="M80 18Q54 46 22 84"/></svg>';
 const tWait = it => !!it.fw && !it.j && !it.done;
 function tPaper(it, q) {
   if (it.fw === undefined || (it.done && it.fw === null)) return ''; if (it.fw === null) return bubble('sad', 'この問題、ぜんぜんわからないんだ。といて見せて！', 'sm');
   const w = tWait(it), ng = !w && !it.fg;
-  return `<div class="fwr${w ? '' : ' j'}">${w ? fuwa(TASK[qz.i % 4][0]) : ''}<div class="fwp${ng ? ' ng' : ''}"><small>なまえ<b>フワリン</b></small><p>${fm(withU(q, it.fw))}</p>${w ? '' : ng ? batu : hana()}</div></div>${w || it.done ? '' : bubble('surprise', 'あれ、ちがった？ じゃあ、正しい答えを教えて！', 'sm')}`;
+  return `<div class="fwr${w ? '' : ' j'}">${w ? fuwa(TASK[qz.i % 4][0]) : ''}<div class="fwp${ng ? ' ng' : ''}"><small>なまえ<b>フワリン</b></small><p>${fm(withU(q, it.fw))}</p>${w ? '' : ng ? batu : hana()}</div></div>${w || it.done ? '' : it.hint ? bubble('question', hintT(it, q), 'sm') : bubble('surprise', 'あれ、ちがった？ じゃあ、正しい答えを教えて！', 'sm')}`;
 }
 const tFoot = () => `<p>${qz.i ? TASK[qz.i % 4][1] : 'フワリンの答案に、○か×をつけてね。'}</p><button type="button" class="btn tj" data-a="tj:1">${ic('maru')}<span>あってる</span></button><button type="button" class="btn tj" data-a="tj:0">${ic('x')}<span>ちがうよ</span></button>`;
 A.tj = (e, v) => {

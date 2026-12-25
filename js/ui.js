@@ -42,7 +42,8 @@ const empty = (f, t, b = '') => `<div class="empty">${fuwa(f)}<p>${t}</p>${b}</d
 
 // ひらくと出てくる部分。ひらいたかどうかは、描きなおしてもおぼえておく
 const FO = new Set(), fold = (k, t, s, html) => `<details class="fold" data-fo="${k}"${FO.has(k) ? ' open' : ''}><summary><span><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span></summary><div>${html}</div></details>`;
-document.addEventListener('toggle', e => { const k = e.target.dataset?.fo; if (k) FO[e.target.open ? 'add' : 'delete'](k); }, true);
+const foKeep = d => FO[d.open ? 'add' : 'delete'](d.dataset.fo);   // 合図（toggle）は少しおくれて来るので、描きなおす前にも見ておく
+document.addEventListener('toggle', e => { if (e.target.dataset?.fo) foKeep(e.target); }, true);
 
 const A = {}, F = {}, SH = {}, V = {};   // 操作・フォーム・シート・画面
 let view = 'home', sheet = null;
@@ -97,6 +98,7 @@ function go(v, keep) {
 A.go = (el, v) => { closeSheet(); go(v); };
 let dq = 0;
 function draw() {
+  $$('#view .fold').forEach(foKeep);
   dq = 0; const s = V[view], main = $('#view'), y = scrollY;
   main.className = 'v-' + view; main.innerHTML = s.html(); s.init?.(main);
   $$('.tabs button').forEach(b => { const on = b.dataset.a === 'tab:' + tabOf(view); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
