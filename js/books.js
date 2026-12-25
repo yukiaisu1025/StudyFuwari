@@ -36,7 +36,7 @@ function bPace(b) {
   const t = today(), from = [addD(t, -13), b.at || t].sort().at(-1), n = diffD(from, t) + (bDid(b) ? 1 : 0), v = n >= 2 ? (bDone(b) - Math.max(0, bTo(b, addD(from, -1)))) / n : 0;
   return v > 0 ? { v, end: addD(t, Math.ceil((bAll(b) - bDone(b)) / v)) } : null;
 }
-const jobOf = id => { if (!id) return null; if (id.startsWith('b:')) { const b = M.books.get(id.slice(2)); return b ? { title: b.name, sj: b.sj, b } : null; } return M.tasks.get(id) || null; };
+const jobOf = id => { if (!id) return null; if (id.startsWith('b:')) { const b = M.books.get(id.slice(2)); return b ? { title: b.name, sj: b.sj, b } : null; } if (id.startsWith('u:')) { const u = UN.get(id.slice(2)); return u ? { title: u.name, sj: u.sj } : null; } return M.tasks.get(id) || null; };
 const bSec = id => { let s = 0; for (const d of M.days.values()) d.s.forEach(x => { if (x.t === 'b:' + id) s += x.sec; }); return s; };
 
 const planTabs = v => `<div class="ntb">${seg('go', v, [['plan', '予定'], ['books', '問題集']])}</div>`;

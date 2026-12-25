@@ -2,7 +2,7 @@
 // いつでもまず端末（IndexedDB）に保存し、Claude のアカウントで開いているときは本人だけの領域にも同期する。
 // ブラウザ版（index.html の <html data-web>）か、Claude の中で動く版か
 const WEB = 'web' in document.documentElement.dataset;
-const COLS = ['me', 'tasks', 'days', 'notes', 'ink', 'mocks', 'decks', 'past', 'books', 'pics'];
+const COLS = ['me', 'tasks', 'days', 'notes', 'ink', 'mocks', 'decks', 'past', 'books', 'pics', 'study'];
 const M = {}; COLS.forEach(c => M[c] = new Map());
 const TOMB = {}; COLS.forEach(c => TOMB[c] = new Map());
 const uid = () => Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 7);

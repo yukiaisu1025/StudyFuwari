@@ -33,7 +33,7 @@ function addCards(id, list) {
 }
 
 // ---- 読み上げ（英語の面だけ） ----
-const canSay = 'speechSynthesis' in window;
+const canSay = !!window.speechSynthesis;
 const enOf = c => [c.f, c.b].find(t => EN.test(t) && !JA.test(t));
 function say(t) { if (!t || !canSay) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/[〜~]/g, ' ')); u.lang = 'en-US'; u.rate = .92; speechSynthesis.speak(u); } catch (e) { } }
 A.csay = (e, i) => say(enOf(deck()?.c.find(c => c.i === i) || { f: '', b: '' }));
