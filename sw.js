@@ -1,6 +1,6 @@
 // オフラインでも開けるように、アプリのファイルを端末に置いておく。
 // VERSION と FILES は tools/make-sw.mjs が書きかえる（手で直さない）。
-const VERSION = 'da1a6f06cd';
+const VERSION = '6cd8518489';
 const FILES = ["./","css/style.css","data/schools.json","img/fuwarin/angry.webp","img/fuwarin/cry.webp","img/fuwarin/fight.webp","img/fuwarin/grin.webp","img/fuwarin/love.webp","img/fuwarin/normal.webp","img/fuwarin/panic.webp","img/fuwarin/question.webp","img/fuwarin/sad.webp","img/fuwarin/shy.webp","img/fuwarin/sleepy.webp","img/fuwarin/smile.webp","img/fuwarin/smug.webp","img/fuwarin/sparkle.webp","img/fuwarin/surprise.webp","img/fuwarin/wink.webp","img/icon-180.png","img/icon-192.png","img/icon-512.png","img/icon-64.png","img/icon-maskable.png","js/acc.js","js/ai.js","js/app.js","js/cards.js","js/fuwarin.js","js/notes.js","js/past.js","js/plan.js","js/schools.js","js/share.js","js/sound.js","js/store.js","js/timer.js","js/ui.js","manifest.webmanifest"];
 // 同じ github.io にあるほかのアプリの保存には、さわらない
 const PRE = 'studyfuwari-', APP = PRE + 'app-' + VERSION, FONT = PRE + 'font';

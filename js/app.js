@@ -75,7 +75,7 @@ V.config = {
     <h2>科目</h2><ul class="ed">${p.subjects.map(s => `<li><input type="color" id="sc-${s.id}" value="${esc(s.c)}" data-c="sjc" data-id="${s.id}" aria-label="${esc(s.name)}の色"><input id="sn-${s.id}" value="${esc(s.name)}" maxlength="12" data-c="sjn" data-id="${s.id}" aria-label="科目の名前">${s.id === 'etc' ? '<span class="ib"></span>' : ibtn('sjd:' + s.id, `${esc(s.name)}を消す`, 'trash')}</li>`).join('')}</ul><form data-f="sja" class="qf"><input id="sjN" name="n" maxlength="12" placeholder="科目をたす（例：情報、日本史）" autocomplete="off"><button class="ib pri" aria-label="追加">${ic('plus')}</button></form></div>
     <div><h2>動き</h2>${[['auto', '終わらなかった予定を、次の日に自動でふり分ける'], ['chain', '集中と休けいを、自動で切りかえる'], ['sound', 'タイマーの音を鳴らす']].map(([k, l]) => `<label class="sw"><input type="checkbox" id="c-${k}" data-c="csw" data-k="${k}"${p[k] ? ' checked' : ''}><span>${l}</span></label>`).join('')}
     <h2>データ</h2><p class="mut" id="sync">${Store.demo ? 'サンプルのデータを表示しています。' : WEB && Store.status === 'local' ? '記録は、この端末のこのブラウザの中だけに保存します。機種変更のときや、もしものときのために、ときどきバックアップを書き出しておいてね。' : SYNC[Store.status] || SYNC.local}</p><div class="act l">${btn('expo', 'バックアップを書き出す', 'save')}<label class="btn">${ic('undo')}<span>バックアップを読みこむ</span><input type="file" id="impo" accept=".json,application/json" data-c="impo"></label>${Store.demo ? btn('demoEnd', '自分のデータにもどる', 'undo') : btn('demo', 'サンプルで試す', 'ai')}${btn('sheet:wipe', 'すべて消す', 'trash', 'dng')}</div>
-    ${WEB ? appHtml() : ''}<h2>このアプリについて</h2><div class="about"><img src="img/icon-192.png" alt="StudyFuwariのアイコン" width="192" height="192"><p><b>StudyFuwari</b><br>Ver Beta<small>（1.2.1）</small><br><small>勉強した時間だけ、フワリンと空へのぼる学習管理アプリ。</small></p></div>${WEB ? '' : '<claude-share></claude-share>'}
+    ${WEB ? appHtml() : ''}<h2>このアプリについて</h2><div class="about"><img src="img/icon-192.png" alt="StudyFuwariのアイコン" width="192" height="192"><p><b>StudyFuwari</b><br>Ver Beta<small>（1.2.2）</small><br><small>勉強した時間だけ、フワリンと空へのぼる学習管理アプリ。</small></p></div>${WEB ? '' : '<claude-share></claude-share>'}
     <p class="mut">学校の一覧は、文部科学省「学校コード一覧」（2026年5月1日時点・暫定版）を加工して作成。公立高校の入試日は2027年度のもので、2026年12月に確認しました（福島県と島根県は未確認）。変わることがあるので、募集要項でたしかめてください。</p></div></div>`;
   }
 };
@@ -138,6 +138,8 @@ async function boot(st) {
   $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet' && P().done) closeSheet(); });
   Store.onChange(c => { if (c === 'me' && P().done && sheet?.[0] === 'hello') closeSheet(); redraw(); });
   const v = location.hash.slice(1); view = V[v] && v !== 'note' ? v : 'home'; draw(); pill(); document.body.classList.add('on');
+  // 向きを変えたとき。幅が変わったときだけ（キーボードが出ただけでは描きなおさない）
+  let ww = innerWidth, wt; addEventListener('resize', () => { if (innerWidth === ww) return; ww = innerWidth; clearTimeout(wt); wt = setTimeout(() => { setTablet(); if (!document.activeElement?.matches('#view input, #view textarea, #view select')) redraw(); }, 150); });
   addEventListener('hashchange', () => { const h = location.hash.slice(1); if (V[h] && h !== view) go(h); });
   addEventListener('pagehide', () => { V[view]?.leave?.(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && view === 'note') { V.note.flush?.(); Ink.save(); } });
   if (st?.view && V[st.view] && st.view !== 'note') go(st.view); if (st?.note && M.notes.has(st.note)) A.open(null, st.note);

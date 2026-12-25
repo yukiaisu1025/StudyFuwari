@@ -1,4 +1,14 @@
 // ===== 画面の部品 =====
+// タブレットか：指で使う端末で、画面の短い方が 600px 以上。iPad は Mac と名のるので、タッチできるかで見分ける
+const isTablet = () => {
+  const u = navigator.userAgent, tp = navigator.maxTouchPoints || 0;
+  if (/iPhone|iPod/.test(u)) return false;
+  if (/iPad/.test(u) || (/Mac/.test(navigator.platform) && tp > 1)) return true;
+  return tp > 0 && matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) >= 600;
+};
+const setTablet = () => document.documentElement.toggleAttribute('data-tablet', isTablet());
+const wide = () => document.documentElement.hasAttribute('data-tablet') && innerWidth >= 900;
+setTablet();
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const IC = {
   home: '<path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5H14V15h-4v5.5H5.5A1.5 1.5 0 0 1 4 19z"/>', cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3M8 17h6"/>',
