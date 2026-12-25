@@ -1,0 +1,151 @@
+// ===== ホーム・記録・部屋・設定・起動 =====
+let hsay = null;
+const far = m => m >= 600 ? `約${Math.round(m / 60).toLocaleString()}時間` : hm(Math.max(1, m));
+V.home = {
+  html() {
+    if (!hsay) hsay = talk(); const t = today(), al = altitude(), nx = nextMark(al), ls = lastMark(al), ex = nextExam(), p = P(), mn = dayMin(t), by = Object.entries(minsBySubj(t, t)).sort((a, b) => b[1] - a[1]), td = tasks().filter(x => x.date === t).sort((a, b) => a.done - b.done || byTime(a, b)), due = dueNotes(), re = autoReflow.info;
+    const pc = nx ? (al - ls.m) / (nx.m - ls.m) * 100 : 100;
+    return `<section class="hero">${scene(al)}<div class="hin"><div class="htop"><button type="button" class="cd${ex ? '' : ' no'}" data-a="go:school">${ex ? `<small>${esc(ex.n.replace(/^.{2,3}[都道府県]立/, '').replace('高等学校', '高校'))}</small><b>${ex.d === 0 ? '今日' : `<span>あと</span>${ex.d}<span>日</span>`}</b><small>${esc(ex.l)}・${md(ex.date)}</small>` : '<small>志望校を入れると</small><b class="s">カウントダウン</b><small>がここに出ます</small>'}</button><div class="hbtn">${ibtn('go:room', 'フワリンの部屋', 'hanger')}${ibtn('go:config', '設定', 'gear')}</div></div>
+      <button type="button" class="hs" data-a="hsay"><span class="sb">${esc(hsay.t)}</span>${fuwa(hsay.f, 'fl')}</button>
+      <button type="button" class="alt" data-a="go:room"><span><small>高度</small><b>${altTxt(al)}</b></span><i><s style="width:${pc}%"></s></i><small>${nx ? `${nx.n}まで、あと${far((nx.m - al) / 10)}` : '宇宙ステーションまで来たよ！'}</small></button></div>
+      <svg class="edge" viewBox="0 0 800 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46V30a60 40 0 0 1 100-8 70 46 0 0 1 120-4 62 40 0 0 1 110 2 76 48 0 0 1 130-4 60 40 0 0 1 104 4 72 46 0 0 1 124-2 60 40 0 0 1 112 14v14z"/></svg></section>
+    <div class="body">${Store.demo ? `<div class="note"><p>サンプルのデータで動いています。ここでの変更は保存されません。</p>${btn('demoEnd', '自分のデータにもどる', 'undo')}</div>` : ''}
+    ${re ? `<div class="note"><p>終わらなかった<b>${re.mv.length}こ</b>を、これからの日にふり分けておいたよ。</p><div class="act l">${btn('sheet:reinfo', '見る', 'cal')}${btn('reundo', '元に戻す', 'undo')}</div></div>` : ''}
+    <div class="go"><div class="gl"><small>きょう</small><b>${hm(mn)}</b>${goalHit(t) ? hana() : `<small>／ 目標 ${hm(p.goal)}</small>`}</div><div class="gb" role="img" aria-label="目標${hm(p.goal)}のうち${hm(mn)}">${by.map(([k, m]) => `<s style="width:${m / Math.max(p.goal, mn) * 100}%;background:${esc(subj(k).c)}"></s>`).join('')}</div>${by.length ? `<p class="gk">${by.map(([k, m]) => `<span>${chip(k)} ${hm(m)}</span>`).join('')}</p>` : ''}
+    <div class="act l">${btn('go:timer', T && !fresh() ? 'タイマーにもどる' : '勉強をはじめる', 'play', 'pri big')}${btn('go:share', 'カードにする', 'share', 'big')}</div></div>
+    ${due.length ? `<button type="button" class="rvrow" data-a="go:review">${ic('review')}<span><b>わすれかけのノートが${due.length}こ</b><small>${due.slice(0, 3).map(n => esc(n.title || '無題')).join('、')}</small></span>${ic('right')}</button>` : ''}
+    <div class="two"><div><div class="h2r"><h2>今日のやること</h2>${btn('sheet:task||' + t, 'いれる', 'plus')}</div>${td.length ? `<ul class="tasks">${td.map(x => taskRow(x)).join('')}</ul>` : `<p class="mut">まだ何も入っていません。${tasks().some(x => !x.done && x.date > t) ? '明日からの予定は「計画」にあります。' : 'まずは1つだけ、入れてみよう。'}</p>`}</div>
+    <div><div class="h2r"><h2>この7日間</h2>${btn('go:stats', 'くわしく', 'chart')}</div>${bars(Array.from({ length: 7 }, (_, i) => addD(t, i - 6)).map(d => ({ k: d, l: d === t ? '今日' : WD[toD(d).getDay()], by: minsBySubj(d, d), hit: goalHit(d) })))}
+    <div class="act l">${btn('go:ai', 'フワリンの作戦会議', 'ai')}</div></div></div></div>`;
+  }
+};
+A.hsay = () => { hsay = talk(); draw(); };
+SH.reinfo = () => ({ title: 'ふり分けた予定', html: `<p>大切なものから順に、1日の上限をこえない日へ入れました。</p>${moveList(autoReflow.info.mv.filter(m => M.tasks.has(m.id)))}<p class="mut">自動のふり分けは、設定で止められます。</p>` });
+A.reundo = () => { autoReflow.info.undo(); autoReflow.info = null; draw(); toast('元の日に戻しました'); };
+
+// ---- グラフ（科目ごとの積み上げ） ----
+function bars(rows) {
+  const sum = r => Object.values(r.by).reduce((a, b) => a + b, 0), mx = Math.max(60, P().goal, ...rows.map(sum)), ord = P().subjects.map(s => s.id), used = new Set(rows.flatMap(r => Object.keys(r.by)));
+  return `<div class="bars n${rows.length}"><div class="bg" style="bottom:calc(24px + (100% - 48px) * ${P().goal / mx})">${rows.length === 7 ? '<small>目標</small>' : ''}</div>${rows.map(r => { const s = sum(r); return `<div class="bc" tabindex="0" data-tip="${esc(`${r.t || mdw(r.k)}　${hm(s)}\n${Object.entries(r.by).sort((a, b) => ord.indexOf(a[0]) - ord.indexOf(b[0])).map(([k, m]) => `${subj(k).name} ${hm(m)}`).join('\n')}`.trim())}"><em>${s >= 1 ? (s >= 60 ? (s / 60).toFixed(1).replace('.0', '') + 'h' : Math.round(s) + '分') : ''}</em><div class="bs" style="height:${s / mx * 100}%">${Object.entries(r.by).sort((a, b) => ord.indexOf(b[0]) - ord.indexOf(a[0])).map(([k, m]) => `<s style="flex:${m};background:${esc(subj(k).c)}"></s>`).join('')}</div><small>${r.l}</small></div>`; }).join('')}</div>${used.size ? `<p class="gk">${ord.filter(k => used.has(k)).concat([...used].filter(k => !ord.includes(k)).slice(0, 1)).map(chip).join('')}</p>` : ''}`;
+}
+const stt = { r: 'w', d: '' };
+V.stats = {
+  tab: 'home',
+  html() {
+    const t = today(), n = { w: 7, m: 30, q: 84 }[stt.r], from = addD(t, 1 - n), by = minsBySubj(from, t), tot = Object.values(by).reduce((a, b) => a + b, 0), pf = addD(from, -n), pt = Object.values(minsBySubj(pf, addD(from, -1))).reduce((a, b) => a + b, 0), ds = Array.from({ length: n }, (_, i) => addD(from, i)), act = ds.filter(d => daySec(d) >= 60).length;
+    const rows = stt.r === 'w' ? ds.map(d => ({ k: d, l: d === t ? '今日' : WD[toD(d).getDay()], by: minsBySubj(d, d) })) : Array.from({ length: stt.r === 'm' ? 5 : 12 }, (_, i, L = stt.r === 'm' ? 5 : 12) => { const b = addD(t, -(L - 1 - i) * 7), a = addD(b, -6), m = minsBySubj(a, b), q = {}; Object.keys(m).forEach(k => q[k] = m[k] / 7); return { k: a, l: md(a), t: `${md(a)}〜${md(b)}の1日平均`, by: q }; });
+    const st = addD(t, -((toD(t).getDay() + 6) % 7) - 15 * 7), lv = m => m <= 0 ? 0 : m < 30 ? 1 : m < P().goal * .6 ? 2 : m < P().goal ? 3 : 4; let hd = ''; for (let i = 0; i < 112; i++) { const d = addD(st, i), m = dayMin(d); hd += d > t ? '<i class="fu"></i>' : `<button type="button" class="l${lv(m)}" data-a="stday:${d}" data-tip="${mdw(d)}\n${m ? hm(m) : '記録なし'}" aria-label="${mdw(d)} ${hm(m)}" aria-pressed="${stt.d === d}"></button>`; }
+    const sd = stt.d || t;
+    return `<header class="hd">${ibtn('go:home', 'ホームへ', 'left')}<h1>勉強の記録</h1>${seg('stp', stt.r, [['w', '7日'], ['m', '30日'], ['q', '12週']])}</header>
+    <div class="nums"><p><small>合計</small><b>${hm(tot)}</b><small>${pt ? (tot >= pt ? `前より＋${hm(tot - pt)}` : `前より−${hm(pt - tot)}`) : ''}</small></p><p><small>勉強した日</small><b>${act}<span>／${n}日</span></b></p><p><small>連続</small><b>${streak()}<span>日</span></b></p><p><small>これまで</small><b>${hm(totalMin())}</b></p></div>
+    <div class="two"><div><h2>${stt.r === 'w' ? '日ごと' : '週ごとの1日平均'}</h2>${bars(rows)}<h2>科目ごと</h2>${tot ? `<table class="sbt"><tbody>${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, m], _, a) => `<tr><th>${chip(k)}</th><td><i><s style="width:${m / a[0][1] * 100}%;background:${esc(subj(k).c)}"></s></i></td><td>${hm(m)}</td><td>${Math.round(m / tot * 100)}％</td></tr>`).join('')}</tbody></table>` : '<p class="mut">この期間の記録はありません。</p>'}</div>
+    <div><h2>16週間のあしあと</h2><div class="heat">${hd}</div><p class="hk"><small>少ない</small><i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><small>目標達成</small></p><div class="dnv">${ibtn('stday:' + addD(sd, -1), '前の日', 'left')}<h2>${mdw(sd)}</h2>${sd < t ? ibtn('stday:' + addD(sd, 1), '次の日', 'right') : ''}<b>${hm(dayMin(sd))}</b></div>${day(sd).s.length ? logList(sd) : '<p class="mut">この日の記録はありません。</p>'}${btn('sheet:log|' + sd, 'あとから記録をたす', 'plus')}</div></div>`;
+  }
+};
+A.stp = (e, v) => { stt.r = v; draw(); }; A.stday = (e, d) => { stt.d = d; draw(); };
+
+// ---- フワリンの部屋 ----
+const rm = { k: 'head', msg: null };
+V.room = {
+  tab: 'home',
+  html() {
+    const pt = Pet(), po = points(), al = altitude(), l = ITEMS.filter(i => i.k === rm.k), own = i => i.p === 0 || pt.own.includes(i.id), on = i => i.k.length > 1 ? pt.wear[i.k] === i.id : pt.room[i.k] === i.id;
+    return `<header class="hd">${ibtn('go:home', 'ホームへ', 'left')}<h1>フワリンの部屋</h1><b class="pt">${hana('mini')}${po.toLocaleString()}<small>pt</small></b></header>
+    <div class="two rmv"><div class="rs"><div class="room">${roomSvg(pt.room)}<button type="button" data-a="rmsay" aria-label="フワリンに話しかける">${fuwa(rm.msg?.f || 'smile')}</button><p>${esc(rm.msg?.t || 'ここがぼくの部屋。きみが勉強したぶんだけ、にぎやかになるんだ。')}</p></div><p class="mut">勉強1分で1ポイント。やることの完了と復習は、1つ5ポイント。</p></div>
+    <div><div class="fos kt">${Object.entries(KN).map(([k, n]) => `<button type="button" data-a="rk:${k}" aria-pressed="${rm.k === k}">${n}</button>`).join('')}</div><div class="its">${l.map(i => { const o = own(i), lk = i.alt && al < i.alt; return `<button type="button" class="it${on(i) ? ' on' : ''}${o ? ' own' : ''}" data-a="item:${i.id}" aria-pressed="${on(i)}"${!o && lk ? ' aria-disabled="true"' : ''}><span class="${i.k.length > 1 ? 'w' : 'r'}">${i.k.length > 1 && i.k !== 'back' ? `<img src="${face('smile')}" alt="" width="320" height="320">` : ''}${itemSvg(i)}</span><b>${i.name}</b><small>${on(i) ? '使っているよ' : o ? 'もっている' : lk ? `高度${altTxt(i.alt)}で登場` : `${i.p}ポイント`}</small></button>`; }).join('')}</div></div></div>
+    <h2>のぼってきた空</h2><p class="mut">勉強1分で10m。いまの高度は<b>${altTxt(al)}</b>です。</p><ol class="lad">${[...MARKS].reverse().map(m => `<li class="${al >= m.m ? 'on' : ''}${nextMark(al) === m ? ' nx' : ''}"><b>${altTxt(m.m)}</b><span>${m.n}</span><small>${al >= m.m ? '到着' : `あと${far((m.m - al) / 10)}`}</small>${al >= m.m ? hana('mini') : ''}</li>`).join('')}</ol>`;
+  }
+};
+A.rk = (e, k) => { rm.k = k; draw(); }; A.rmsay = () => { rm.msg = talk(); draw(); };
+A.item = (e, id) => {
+  const it = ITEMS.find(i => i.id === id), pt = clone(Pet()), own = it.p === 0 || pt.own.includes(id), w = it.k.length > 1 ? pt.wear : pt.room;
+  if (!own) { if (it.alt && altitude() < it.alt) { rm.msg = { f: 'question', t: `これは、高度${altTxt(it.alt)}までのぼると手に入るよ。` }; draw(); return; } if (points() < it.p) { rm.msg = { f: 'shy', t: `あと${it.p - points()}ポイント。ゆっくりためよう。` }; draw(); return; } pt.own.push(id); pt.spent += it.p; w[it.k] = id; rm.msg = { f: 'love', t: `わあ、${it.name}だ！ ありがとう。どう、にあう？` }; }
+  else if (w[it.k] === id && it.k !== 'w' && it.k !== 'f') { delete w[it.k]; rm.msg = { f: 'smile', t: 'かるくなった！' }; } else { w[it.k] = id; rm.msg = { f: 'sparkle', t: it.k.length > 1 ? 'どう、にあう？' : '部屋のふんいきが変わったね！' }; }
+  Store.put('me', pt);
+};
+
+// ---- 設定 ----
+const SYNC = { local: 'この端末に保存しています。', sync: 'この端末と、あなたのClaudeアカウントに保存しています。ほかの端末で開いても続きから使えます。', connecting: '同期しています…', memory: 'この環境では保存できません。閉じると消えるので、バックアップを書き出してください。', full: '保存できる量がいっぱいです。使わない手書きノートを消すと、また同期できます。' };
+V.config = {
+  tab: 'home', still: () => /INPUT|SELECT/.test(document.activeElement?.tagName) && document.activeElement.type !== 'checkbox',
+  html() {
+    const p = P(); return `<header class="hd">${ibtn('go:home', 'ホームへ', 'left')}<h1>設定</h1></header><div class="two"><div>
+    <h2>あなたのこと</h2><div class="form"><div class="g2">${field('ニックネーム', `<input id="cN" data-c="cN" maxlength="16" value="${esc(p.name)}" placeholder="なくてもOK">`)}${field('学年', `<select id="cG" data-c="cG">${opt(Object.entries(GR), p.grade)}</select>`)}</div>${field('1日の目標', `<select id="cT" data-c="cT">${opt([30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 480, 600].map(m => [m, hm(m)]), p.goal)}</select>`)}
+    <fieldset class="fd"><legend>1日に入れる予定の上限</legend><div class="caps">${[1, 2, 3, 4, 5, 6, 0].map(i => `<label><span>${WD[i]}</span><select id="cap${i}" data-c="cap" data-i="${i}">${opt([0, 30, 60, 90, 120, 150, 180, 240, 300, 360, 480, 600].map(m => [m, m ? hm(m) : 'なし']), p.caps[i])}</select></label>`).join('')}</div></fieldset></div>
+    <h2>科目</h2><ul class="ed">${p.subjects.map(s => `<li><input type="color" id="sc-${s.id}" value="${esc(s.c)}" data-c="sjc" data-id="${s.id}" aria-label="${esc(s.name)}の色"><input id="sn-${s.id}" value="${esc(s.name)}" maxlength="12" data-c="sjn" data-id="${s.id}" aria-label="科目の名前">${s.id === 'etc' ? '<span class="ib"></span>' : ibtn('sjd:' + s.id, `${esc(s.name)}を消す`, 'trash')}</li>`).join('')}</ul><form data-f="sja" class="qf"><input id="sjN" name="n" maxlength="12" placeholder="科目をたす（例：情報、日本史）" autocomplete="off"><button class="ib pri" aria-label="追加">${ic('plus')}</button></form></div>
+    <div><h2>動き</h2>${[['auto', '終わらなかった予定を、次の日に自動でふり分ける'], ['chain', '集中と休けいを、自動で切りかえる'], ['sound', 'タイマーの音を鳴らす']].map(([k, l]) => `<label class="sw"><input type="checkbox" id="c-${k}" data-c="csw" data-k="${k}"${p[k] ? ' checked' : ''}><span>${l}</span></label>`).join('')}
+    <h2>データ</h2><p class="mut" id="sync">${Store.demo ? 'サンプルのデータを表示しています。' : WEB && Store.status === 'local' ? '記録は、この端末のこのブラウザの中だけに保存します。機種変更のときや、もしものときのために、ときどきバックアップを書き出しておいてね。' : SYNC[Store.status] || SYNC.local}</p><div class="act l">${btn('expo', 'バックアップを書き出す', 'save')}<label class="btn">${ic('undo')}<span>バックアップを読みこむ</span><input type="file" id="impo" accept=".json,application/json" data-c="impo"></label>${Store.demo ? btn('demoEnd', '自分のデータにもどる', 'undo') : btn('demo', 'サンプルで試す', 'ai')}${btn('sheet:wipe', 'すべて消す', 'trash', 'dng')}</div>
+    ${WEB ? appHtml() : ''}<h2>このアプリについて</h2><div class="about"><img src="img/icon-192.png" alt="StudyFuwariのアイコン" width="192" height="192"><p><b>StudyFuwari</b><br>バージョン 1.0<br><small>勉強した時間だけ、フワリンと空へのぼる学習管理アプリ。</small></p></div>${WEB ? '' : '<claude-share></claude-share>'}
+    <p class="mut">学校の一覧は、文部科学省「学校コード一覧」（2026年5月1日時点・暫定版）を加工して作成。公立高校の入試日は2027年度のもので、2026年12月に確認しました（福島県と島根県は未確認）。変わることがあるので、募集要項でたしかめてください。</p></div></div>`;
+  }
+};
+A.cN = (e, v) => setP({ name: v.trim() }); A.cG = (e, v) => setP({ grade: v }); A.cT = (e, v) => setP({ goal: +v }); A.cap = (e, v) => { const c = [...P().caps]; c[+e.dataset.i] = +v; setP({ caps: c }); }; A.csw = e => setP({ [e.dataset.k]: e.checked });
+A.sjc = (e, v) => setP({ subjects: P().subjects.map(s => s.id === e.dataset.id ? { ...s, c: /^#[0-9a-f]{6}$/i.test(v) ? v : s.c } : s) }); A.sjn = (e, v) => { if (v.trim()) setP({ subjects: P().subjects.map(s => s.id === e.dataset.id ? { ...s, name: v.trim() } : s) }); };
+F.sja = (f, o) => { const n = o.n.trim(); if (!n) return; const l = P().subjects, pal = ['#0f8a94', '#b5522b', '#5c6fd6', '#a63fa0', '#6c8a1e']; f.reset(); document.activeElement?.blur(); setP({ subjects: [...l.slice(0, -1), { id: uid(), name: n, c: pal[(l.length - 6 + 50) % 5] }, l.at(-1)] }); };
+A.sjd = (e, id) => { const old = P().subjects; setP({ subjects: old.filter(s => s.id !== id) }); if (T.sj === id && fresh()) { T.sj = P().subjects[0].id; saveT(); } toast('科目を消しました。記録は「その他」として残ります', () => setP({ subjects: old })); };
+A.expo = () => { V.note.flush?.(); saveFile(`studyfuwari-${today()}.json`, JSON.stringify(Store.export()), 'バックアップを保存しました'); };
+A.impo = async e => { const f = e.files[0]; if (!f) return; try { const n = Store.import(JSON.parse(await f.text())); toast(`${n}件を読みこみました`); } catch (x) { toast(x instanceof SyntaxError ? 'ファイルを読めませんでした' : x.message); } e.value = ''; draw(); };
+SH.wipe = () => ({ title: 'すべて消しますか？', html: `<p>予定・記録・ノート・志望校・フワリンの部屋が、すべて消えます。元には戻せません。先にバックアップを書き出しておくと安心です。</p><div class="act">${btn('close', 'やめておく')}${btn('wipe', 'すべて消す', 'trash', 'dng')}</div>` });
+A.wipe = async () => { closeSheet(); if (Store.demo) { demoEnd(); return; } await Store.wipe(); try { localStorage.removeItem(TKEY); } catch (e) { } initTimer(); autoReflow.info = null; go('home'); openSheet('hello'); };
+
+// ---- ブラウザ版：ホーム画面への追加と、オフラインの準備 ----
+let instEv = null;
+const installed = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone === true, isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const appHtml = () => installed() ? '' : `<h2>アプリとして使う</h2><p class="mut">ホーム画面に追加すると、アプリのように開けて、電波がないところでも使えます。記録も消えにくくなります。</p>${instEv ? `<div class="act l">${btn('inst', 'ホーム画面に追加', 'plus', 'pri')}</div>` : isIOS ? '<ol class="how"><li>Safariでこのページをひらく</li><li>共有ボタン（四角から上に矢印）をおす</li><li>「ホーム画面に追加」をえらぶ</li></ol><p class="mut">先にブラウザで記録をつけていたら、バックアップで移してね。ホーム画面のアプリとSafariでは、記録が別々になります。</p>' : '<p class="mut">ブラウザのメニューの「ホーム画面に追加」や「アプリをインストール」からできます。</p>'}`;
+A.inst = async () => { const e = instEv; if (!e) return; instEv = null; e.prompt(); await e.userChoice; redraw(); };
+if (WEB) {
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; if (view === 'config') redraw(); }); addEventListener('appinstalled', () => { instEv = null; toast('ホーム画面に追加しました'); if (view === 'config') redraw(); });
+  if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
+}
+
+// ---- はじめて ----
+SH.hello = () => ({ title: 'StudyFuwariへようこそ', cls: 'hello', html: `<div class="hh">${scene(1500, 10)}${fuwa('sparkle', 'fl', {})}</div><p class="lead">はじめまして、フワリンだよ。きみが<b>1分勉強するたびに、ぼくは空を10mのぼれる</b>んだ。いっしょに行こう！</p><form data-f="hello" class="form"><div class="g2">${field('ニックネーム', '<input id="hN" name="name" maxlength="16" placeholder="なくてもOK" autocomplete="off">')}${field('学年', `<select id="hG" name="grade">${opt(Object.entries(GR), 'j3')}</select>`)}</div>${field('1日の目標', `<select id="hT" name="goal">${opt([30, 60, 90, 120, 180, 240, 300].map(m => [m, hm(m)]), 60)}</select>`, 'あとからいつでも変えられます')}<div class="act">${btn('demo', 'サンプルで試す', 'ai')}<button class="btn pri big">はじめる</button></div></form>` });
+F.hello = (f, o) => { const p = { ...P(), name: o.name.trim(), grade: o.grade, goal: +o.goal, done: true, lastRe: today() }; if (!Store.synced.me) p.fresh = 1; if (o.grade[0] !== 'j' && !M.me.get('profile')) p.subjects = [...p.subjects.slice(0, 4), { id: 'so', name: '地歴公民', c: '#8a5bd0' }, { id: 'jo', name: '情報', c: '#0f8a94' }, p.subjects.at(-1)]; p.caps = p.caps.map((_, i) => Math.max(60, Math.round(+o.goal * (i % 6 ? 1 : 1.5) / 30) * 30)); Store.put('me', p); hsay = { f: 'sparkle', t: `よろしくね${p.name ? `、${p.name}` : ''}！ まずは25分、いっしょにのぼってみよう。` }; closeSheet(); draw(); };
+
+// ---- サンプル（保存しない） ----
+let keep = null;
+function demoStart() {
+  if (Store.demo) return; keep = Object.fromEntries(COLS.map(c => [c, [new Map(M[c]), new Map(TOMB[c])]])); keep.T = T; Store.demo = true; COLS.forEach(c => { M[c].clear(); TOMB[c].clear(); });
+  let r = 20261225; const R = () => (r = r * 16807 % 2147483647) / 2147483647, t = today(), sj = ['ma', 'en', 'ja', 'sc', 'so'], put = (c, d) => Store.put(c, d, true);
+  put('me', { ...PROFILE0(), name: 'そら', grade: 'j3', goal: 150, caps: [240, 150, 150, 150, 150, 150, 240], done: true, lastRe: t });
+  for (let i = 96; i >= 0; i--) { const d = addD(t, -i), we = [0, 6].includes(toD(d).getDay()); if (R() < .1 && i > 9) continue; const s = []; let h = we ? 9.5 : 17 + R(); for (let k = 0; k < (i ? (we ? 5 : 3) + (R() > .5 ? 1 : 0) : 2); k++) { const m = Math.round([25, 40, 50, 30][Math.floor(R() * 4)] * (i > 50 ? .7 : 1)), at = toD(d); at.setHours(i ? Math.floor(h) : 8, i ? h % 1 * 60 : k * 45); s.push({ id: uid(), sj: sj[Math.floor(R() ** 1.4 * 5)], sec: m * 60, at: +at, k: 'p' }); h += m / 60 + .3; } put('days', { id: d, s, b: ['t:x' + i, 't:y' + i] }); }
+  [['ワーク p.42〜45（二次関数）', 'ma', 40, 0, '17:30', 3], ['英単語 100こ', 'en', 20, 0, '', 2, 1], ['過去問 2024年度 理科', 'sc', 50, 0, '19:00', 3], ['漢字プリント 3枚', 'ja', 15, 0, '', 1], ['歴史 年表のまとめ', 'so', 30, 1, '', 2], ['関数のまちがい直し', 'ma', 30, 1, '18:00', 3], ['英作文 2題', 'en', 25, 2, '', 2], ['過去問 2024年度 数学', 'ma', 50, 3, '10:00', 3], ['古文の読み取り', 'ja', 30, 3, '', 2], ['電流の計算', 'sc', 30, 4, '', 2], ['リスニング 1回ぶん', 'en', 20, 5, '', 2], ['公民のまとめ', 'so', 40, 6, '', 2], ['作文の練習', 'ja', 30, -1, '', 2, 1], ['計算ドリル', 'ma', 20, -1, '', 2, 1], ['地理のワーク', 'so', 30, -2, '', 2, 1], ['数検の申しこみ', 'etc', 10, null, '', 1]].forEach(([title, s, est, d, start, pr, done]) => put('tasks', { id: uid(), title, sj: s, est, pr, date: d === null ? '' : addD(t, d), ...(start ? { start } : {}), ...(done ? { done: true } : {}) }));
+  const nn = (title, body, fo, tags, a, rev, ink) => { const id = uid(); put('notes', { id, title, body, fo, tags, at: Date.now() - a * 864e5, ed: Date.now() - a * 864e5, ink: ink ? 1 : 0, ...(rev !== null ? { rev: { s: Math.max(0, rev), n: addD(t, [0, 2, 5][Math.max(0, rev)]), h: [] } } : {}) }); return id; };
+  const n1 = nn('二次関数 変化の割合', '', 'f2', ['数学', WEAK], 1, 0, 1); nn('現在完了と過去形のちがい', 'have + 過去分詞は「今」とつながっている。\nyesterday や last week があったら過去形。\n\nまちがえた文：I have seen him yesterday.\n正しくは　：I saw him yesterday.', 'f2', ['英語', WEAK], 2, 0); nn('飽和水蒸気量の計算', '湿度(%) ＝ 空気1m³中の水蒸気量 ÷ その気温の飽和水蒸気量 × 100\n\n露点は、水蒸気が水滴に変わり始める温度。', 'f1', ['理科'], 4, 1); nn('江戸の三大改革', '享保（徳川吉宗）→ 寛政（松平定信）→ 天保（水野忠邦）\n「きょうかんてん」でおぼえる。', 'f1', ['社会'], 6, 2); nn('面接で聞かれそうなこと', '・志望した理由\n・中学校でがんばったこと\n・最近気になったニュース', '', ['面接'], 9, null);
+  const S = (c, w, p, ty = 'p') => ({ t: ty, c, w, d: pack(p) }), cv = (f, a, b, n = 40) => Array.from({ length: n + 1 }, (_, i) => { const q = a + (b - a) * i / n; return [...f(q), .5]; });
+  put('ink', { id: n1 + '-0', note: n1, pa: 'grid', k: [S('#8fd8ff', 34, [[90, 92, .5], [560, 92, .5]], 'm'), S('#1b2433', 5, [[120, 480, .5], [880, 480, .5]]), S('#1b2433', 5, [[860, 465, .5], [882, 480, .5], [860, 495, .5]]), S('#1b2433', 5, [[500, 560, .5], [500, 150, .5]]), S('#1b2433', 5, [[486, 170, .5], [500, 148, .5], [514, 170, .5]]), S('#2576d8', 7, cv(q => [500 + q * 60, 480 - q * q * 13], -4.8, 4.8)), S('#e02f2a', 6, [[380, 428, .5], [740, 272, .5]]), S('#e02f2a', 7, cv(q => [380 + 12 * Math.cos(q), 428 + 12 * Math.sin(q)], 0, 6.4)), S('#e02f2a', 7, cv(q => [740 + 12 * Math.cos(q), 272 + 12 * Math.sin(q)], 0, 6.4)), S('#1b2433', 5, [[110, 70, .5], [126, 96, .5], [146, 66, .5], [122, 122, .5]]), S('#1b2433', 5, [[180, 84, .5], [212, 84, .5]]), S('#1b2433', 5, [[180, 100, .5], [212, 100, .5]]), S('#1b2433', 5, cv(q => [262 + 16 * Math.cos(q), 98 + 16 * Math.sin(q)], -.6, 6.2)), S('#1b2433', 5, [[280, 80, .5], [284, 110, .5], [296, 114, .5]]), S('#1b2433', 5, [[320, 78, .5], [352, 116, .5]]), S('#1b2433', 5, [[352, 78, .5], [320, 116, .5]]), S('#1b2433', 4, [[364, 62, .5], [378, 58, .5], [380, 68, .5], [364, 82, .5], [384, 82, .5]])] });
+  setTargets([{ n: '奈良県立奈良高等学校', t: 'h', o: 2, p: 29, c: '奈良市', dept: '普通科', dv: 70, exams: preset({ t: 'h', o: 2, p: 29 }), memo: '自転車で通える。オープンスクールの雰囲気がよかった。' }, { n: '奈良県立郡山高等学校', t: 'h', o: 2, p: 29, c: '大和郡山市', dept: '普通科', dv: 67, exams: preset({ t: 'h', o: 2, p: 29 }) }, null]);
+  [[92, '第1回 実力テスト', 61.2, [60, 58, 64, 62, 61]], [58, '第2回 実力テスト', 63.8, [62, 61, 66, 63, 65]], [24, '第3回 実力テスト', 66.1, [64, 65, 68, 64, 67]]].forEach(([a, name, dv, s]) => put('mocks', { id: uid(), date: addD(t, -a), name, dv, un: 0, sub: Object.fromEntries(SJX(0).map((k, i) => [k, s[i]])) }));
+  put('me', { ...PET0(), own: ['glasses', 'w:sky', 'f:cloud', 'hachi', 'scarf', 'r:desk', 'l:books', 'h:flag', 'f:wood'], wear: { head: 'hachi' }, room: { w: 'w:sky', f: 'f:wood', l: 'l:books', r: 'r:desk', h: 'h:flag' }, spent: 1600 });
+  T = T0(); hsay = null; autoReflow.info = null;
+}
+function demoEnd() { if (!keep) return; COLS.forEach(c => { M[c].clear(); TOMB[c].clear(); keep[c][0].forEach((v, k) => M[c].set(k, v)); keep[c][1].forEach((v, k) => TOMB[c].set(k, v)); }); T = keep.T; keep = null; Store.demo = false; const pk = Store.parked; Store.parked = null; if (pk) for (const c in pk) Store.merge(c, pk[c]); saveT(); hsay = null; nt.id = null; nt.fo = nt.tag = nt.q = ''; prop = null; go('home'); if (!P().done) openSheet('hello'); }
+A.demo = () => { closeSheet(); demoStart(); go('home'); }; A.demoEnd = demoEnd;
+
+// ---- グラフの説明（さわる・乗せる・キーボード） ----
+const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; document.body.append(tip);
+const showTip = e => { const el = e.target.closest?.('[data-tip]'); if (!el) { tip.hidden = true; return; } tip.textContent = el.dataset.tip; tip.hidden = false; const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; tip.style.top = (r.top - h - 8 < 4 ? r.bottom + 8 : r.top - h - 8) + 'px'; };
+document.addEventListener('pointerover', showTip); document.addEventListener('focusin', showTip); addEventListener('scroll', () => tip.hidden = true, { passive: true });
+
+// ---- 起動 ----
+async function boot(st) {
+  const toastEl = $('#toast');
+  await Store.open(); initTimer();
+  $('#sheet').addEventListener('close', () => { sheet = null; document.body.append(toastEl); if (!P().done && !Store.demo) setTimeout(() => { if (!P().done && !Store.demo && !$('#sheet').open) openSheet('hello'); }, 0); });
+  $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet' && P().done) closeSheet(); });
+  Store.onChange(c => { if (c === 'me' && P().done && sheet?.[0] === 'hello') closeSheet(); redraw(); });
+  const v = location.hash.slice(1); view = V[v] && v !== 'note' ? v : 'home'; draw(); pill(); document.body.classList.add('on');
+  addEventListener('hashchange', () => { const h = location.hash.slice(1); if (V[h] && h !== view) go(h); });
+  addEventListener('pagehide', () => { V[view]?.leave?.(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && view === 'note') { V.note.flush?.(); Ink.save(); } });
+  if (st?.view && V[st.view] && st.view !== 'note') go(st.view); if (st?.note && M.notes.has(st.note)) A.open(null, st.note);
+  if (st?.sheet && SH[st.sheet[0]] && P().done) { if (st.dr) dr = st.dr; openSheet(st.sheet[0], st.dr ? '' : st.sheet[1], st.vals); }
+  AI.init(); const linked = await Promise.race([Store.connect(), new Promise(r => setTimeout(() => r(null), 4000))]);
+  // ほかの端末の記録がとどくのを少し待ってから、はじめての画面やふり分けを出す
+  const ready = () => linked === false || (Store.synced.me && Store.synced.tasks && Store.synced.days); for (let i = 0; i < 30 && !ready(); i++) await new Promise(r => setTimeout(r, 200));
+  if (!P().done && !Store.demo && !$('#sheet').open) openSheet('hello');
+  if (P().done && !Store.demo) { autoReflow(); redraw(); if (WEB) navigator.storage?.persist?.().catch(() => { }); }
+  let dd = today(); setInterval(() => { if (today() !== dd) { dd = today(); hsay = null; plan.d = dd; if (!Store.demo) autoReflow(); redraw(); } }, 30000);
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => { V.note.flush?.(); Ink.save(); const vals = {}; $$('#sheet input:not([type=file]):not([type=hidden]),#sheet select,#sheet textarea').forEach(e => { if (e.id) vals[e.id] = /checkbox|radio/.test(e.type) ? e.checked : e.value; }); return { view, note: view === 'note' ? nt.id : null, sheet, vals, dr: sheet?.[0] === 'tform' ? dr : null }; });
+hot?.ready ? hot.ready(boot) : boot(hot?.data);

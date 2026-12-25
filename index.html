@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ja" data-web>
+<head>
+<meta charset="utf-8">
+<title>StudyFuwari｜勉強した時間だけ、空へのぼる学習アプリ</title>
+<meta name="description" content="中学生・高校生のための無料の学習管理アプリ。計画、ポモドーロタイマー、手書きノート、忘却曲線の復習、志望校と模試の管理がひとつに。勉強1分で、雲のフワリンが空を10mのぼります。登録なしですぐ使えます。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1c8fe8">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="StudyFuwari">
+<meta property="og:title" content="StudyFuwari｜勉強した時間だけ、空へのぼる学習アプリ">
+<meta property="og:description" content="計画・タイマー・手書きノート・復習・志望校がひとつに。登録なし、無料で使えます。">
+<meta property="og:url" content="https://yukiaisu1025.github.io/StudyFuwari/">
+<meta property="og:image" content="https://yukiaisu1025.github.io/StudyFuwari/img/og.png">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="apple-mobile-web-app-title" content="StudyFuwari">
+<link rel="canonical" href="https://yukiaisu1025.github.io/StudyFuwari/">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="img/icon-64.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav class="tabs" aria-label="メニュー">
+  <a class="logo" href="#home" data-a="go:home"><img src="img/icon-192.png" alt="" width="192" height="192"><b>StudyFuwari</b></a>
+  <button type="button" data-a="go:home,room,config"><svg class="ic" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5H14V15h-4v5.5H5.5A1.5 1.5 0 0 1 4 19z"/></svg><span>ホーム</span></button>
+  <button type="button" data-a="go:plan"><svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3M8 17h6"/></svg><span>計画</span></button>
+  <button type="button" data-a="go:timer"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 3h5M12 3v3"/></svg><span>タイマー</span></button>
+  <button type="button" data-a="go:notes"><svg class="ic" viewBox="0 0 24 24"><path d="M6 3.5h8.5L19 8v12.5H6zM14 3.5V8.5h5M9 12.5h7M9 16h5"/></svg><span>ノート</span><em id="due"></em></button>
+  <button type="button" data-a="go:school"><svg class="ic" viewBox="0 0 24 24"><path d="M6 21V4M6 4.5c4-2.5 7 2 12 0v9c-5 2-8-2.5-12 0"/></svg><span>志望校</span></button>
+</nav>
+<main id="view"><p class="boot">フワリンを呼んでいます…</p></main>
+<button type="button" id="pill" data-a="go:timer" hidden></button>
+<dialog id="sheet"></dialog>
+<div id="toast" role="status"></div>
+<noscript>このアプリを使うには、JavaScriptを有効にしてください。</noscript>
+<script src="js/store.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/acc.js"></script>
+<script src="js/fuwarin.js"></script>
+<script src="js/plan.js"></script>
+<script src="js/timer.js"></script>
+<script src="js/notes.js"></script>
+<script src="js/schools.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/share.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
