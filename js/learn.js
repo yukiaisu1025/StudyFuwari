@@ -44,12 +44,12 @@ const uList = (lv, sj) => [...UN.values()].filter(u => (lv === 'h') === u.hi && 
 const GN = { 0: '中学 共通', 1: '中学1年', 2: '中学2年', 3: '中学3年', 9: '入試対策' };
 const uGroup = u => u.hi || (u.sj === 'so' && u.f) ? u.f : GN[u.g];     // 社会は、学校で進む順番がちがうので分野ごと
 const slog = () => [...M.study.values()].filter(d => !d.id.endsWith('_adv') && UN.has(d.id) && d.h?.length);
-// おすすめ： ①点がのびそうな単元 ②まだやっていない単元（学年に合うもの。最近やっていない教科から）
-function suggest() {
-  const t = today(), g = gnum(), r = [], by = minsBySubj(addD(t, -13), t), use = u => isHi() === u.hi && (u.hi || u.g <= g || (u.g === 9 && g === 3));
+// おすすめ： ①点がのびそうな単元 ②まだやっていない単元（学年に合うもの。にがてな科目、最近やっていない教科の順）
+function suggest(p = P()) {
+  const t = today(), hi = p.grade[0] !== 'j', g = hi ? 0 : +p.grade[1], wk = p.weak || [], r = [], by = minsBySubj(addD(t, -13), t), use = u => hi === u.hi && (u.hi || u.g <= g || (u.g === 9 && g === 3));
   const weak = slog().map(d => [UN.get(d.id), d.h.at(-1)]).filter(([u, h]) => use(u) && h[1] < 70 && h[0] < t).sort((a, b) => a[1][1] - b[1][1]).slice(0, 2); weak.forEach(([u, h]) => r.push([u, `前回${h[1]}点・もう1回`]));
   const seen = new Set(r.map(x => x[0].sj)), un = [...UN.values()].filter(u => use(u) && !sdoc(u.id).h.length && u.id !== 'e-listen');
-  for (const [sj] of [...SJ5].sort((a, b) => (by[a[0]] || 0) - (by[b[0]] || 0))) { if (r.length >= 3) break; if (seen.has(sj)) continue; const l = un.filter(u => u.sj === sj), u = l.find(u => u.hi || u.g === g) || l.find(u => u.g < 9) || l[0]; if (u) { r.push([u, u.les ? 'まずは解説から' : 'まだやっていない単元']); seen.add(sj); } }
+  for (const [sj] of [...SJ5].sort((a, b) => wk.includes(b[0]) - wk.includes(a[0]) || (by[a[0]] || 0) - (by[b[0]] || 0))) { if (r.length >= 3) break; if (seen.has(sj)) continue; const l = un.filter(u => u.sj === sj), u = l.find(u => u.hi || u.g === g) || l.find(u => u.g < 9) || l[0]; if (u) { r.push([u, `${wk.includes(sj) ? 'にがてな科目・' : ''}${u.les ? 'まずは解説から' : 'まだやっていない単元'}`]); seen.add(sj); } }
   return r.slice(0, 3);
 }
 const uRow = (u, note) => { const b = bestS(u.id), w = wrongs(u.id).length; return `<li style="--c:${esc(subj(u.sj).c)}"><button type="button" data-a="uopen:${u.id}">${rkb(b)}<span><b>${esc(u.name)}</b><small>${note || `${u.n}問${u.les ? '・解説つき' : ''}${w ? `<em class="rd">まちがい${w}</em>` : ''}`}</small></span>${ic('right')}</button></li>`; };

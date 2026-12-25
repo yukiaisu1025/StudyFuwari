@@ -101,16 +101,20 @@ const itemSvg = it => it.k.length > 1 ? `<svg viewBox="0 0 100 100">${ACC[it.id]
 // ---- セリフ ----
 // c: そのときの状況（下の situation）。当てはまるものから、同じセリフが続かないように選ぶ
 function situation() {
-  const t = today(), h = new Date().getHours(), min = dayMin(t), p = P(), td = tasks().filter(x => x.date === t), ex = nextExam(), bs = books().filter(b => quota(b)), bk = bs.filter(b => !bHit(b)).length;
+  const t = today(), h = new Date().getHours(), min = dayMin(t), p = P(), td = tasks().filter(x => x.date === t), ex = nextExam(), ts = nextTest(), bs = books().filter(b => quota(b)), bk = bs.filter(b => !bHit(b)).length;
   let gap = 0; if (!min) { gap = 1; while (gap < 30 && !daySec(addD(t, -gap))) gap++; if (gap >= 30) gap = M.days.size ? 30 : 0; }
-  return { h, min, goal: p.goal, st: streak(), bk, left: td.filter(x => !x.done).length + bk, done: td.filter(x => x.done).length + bs.length - bk, due: dueAll().all, dq: dueQ().length, ex, gap, name: p.name };
+  return { h, min, off: isOff(t), ts, wk: (p.weak || []).map(sjN), goal: goalOf(t), st: streak(), bk, left: td.filter(x => !x.done).length + bk, done: td.filter(x => x.done).length + bs.length - bk, due: dueAll().all, dq: dueQ().length, ex, gap, name: p.name };
 }
 const LINES = [
   { w: 3, ok: c => c.h >= 23 || c.h < 4, l: [['sleepy', 'ふぁ…もうおそい時間だね。つづきは、よく寝てからにしよう？'], ['sleepy', 'ねむってるあいだに、今日おぼえたことが頭にのこるんだって。おやすみ…'], ['shy', 'あと1問だけ…って言ってない？ 明日のきみのために、そろそろ寝よう。']] },
   { w: 2, ok: c => c.h >= 5 && c.h < 9 && !c.min, l: [['smile', 'おはよう！ 朝の10分は、とってもぜいたくな時間だよ。'], ['sparkle', '朝いちばんの空気、気持ちいいね。軽いのから始めてみる？']] },
   { w: 3, ok: c => c.min >= c.goal && c.goal > 0, l: [['love', '今日の目標、達成！ はなまるをあげるね。'], ['sparkle', 'すごい…目標をこえたよ。ここからは休むのも勉強のうち！'], ['grin', '今日はもう、胸をはっていい日だよ。']] },
   { w: 2, ok: c => c.min > 0 && c.min < c.goal, l: [['fight', 'いいペース！ 目標まであと{rest}だよ。'], ['smile', 'もう{min}もがんばったんだね。ちゃんと見てたよ。'], ['wink', '{rest}って、25分を{pomo}回だよ。いけそうじゃない？']] },
-  { w: 2, ok: c => !c.min && c.h >= 9 && c.h < 23 && c.gap <= 2, l: [['question', '今日はなにから始める？ まよったら、5分で終わるものからどうぞ。'], ['smile', '机に向かうだけで、もう半分はじまってるよ。'], ['wink', 'まずはタイマーを押してみない？ ぼくもとなりにいるね。']] },
+  { w: 2, ok: c => !c.off && !c.min && c.h >= 9 && c.h < 23 && c.gap <= 2, l: [['question', '今日はなにから始める？ まよったら、5分で終わるものからどうぞ。'], ['smile', '机に向かうだけで、もう半分はじまってるよ。'], ['wink', 'まずはタイマーを押してみない？ ぼくもとなりにいるね。']] },
+  { w: 4, ok: c => c.off && !c.min && c.h >= 5 && c.h < 23, l: [['smile', '今日はお休みの日だね。ゆっくりするのも、続けるコツだよ。'], ['shy', 'お休みの日は、続いた日数も切れないよ。ぼくも雲の上でごろごろしてるね。']] },
+  { w: 3, ok: c => c.ts && c.ts.d > 0 && c.ts.d <= 21, l: [['fight', '{tl}まで、あと{ts}日。範囲のワークを、早めに1周しておこう。'], ['smile', '{tl}まで{ts}日あるよ。毎日すこしずつなら、まだまだ間に合う！']] },
+  { w: 5, ok: c => c.ts && c.ts.d === 0, l: [['fight', '今日は{tl}だね。いつもどおりで、だいじょうぶ！']] },
+  { w: 2, ok: c => c.wk.length > 0 && c.min < c.goal, l: [['wink', 'にがてな{wk}、今日は5分だけのぞいてみない？ 「勉強」に、おすすめを用意したよ。'], ['smile', '{wk}は、のびしろのかたまり。1問とけたら、もう昨日よりにがてじゃないよ。']] },
   { w: 4, ok: c => c.gap > 2 && c.gap < 30, l: [['love', 'おかえり！ また会えてうれしいな。今日は軽めにいこう。'], ['smile', 'ひさしぶり。休んだぶんは気にしなくていいよ。ここからまた、のぼっていこう。']] },
   { w: 2, ok: c => c.left > 0, l: [['fight', '今日のやることは、のこり{left}こ。ひとつずつだよ。'], ['normal', 'いちばん気が重いのを先にやると、あとがふわっと軽くなるよ。']] },
   { w: 2, ok: c => c.done > 0 && c.left === 0, l: [['sparkle', '今日のやること、ぜんぶ終わってる！ えらい！'], ['grin', 'ぜんぶはなまる。ぼく、見とれちゃった。']] },
@@ -124,7 +128,7 @@ const LINES = [
   { w: 1, ok: () => true, l: [['smile', 'わからないところが見つかったら、それは今日の宝物だよ。'], ['wink', '1分で10m。ぼくたち、ちゃんとのぼってるよ。'], ['shy', 'つかれたら、窓の外の雲を見てみて。ぼくのなかまがいるかも。'], ['normal', '水、のんだ？ 頭も体も、うるおってるほうがよく動くよ。'], ['grin', '人とくらべるより、昨日のじぶんとくらべよ。']] }
 ];
 let lastLine = '';
-function fillLine(t, c) { return t.replace(/\{(\w+)\}/g, (_, k) => ({ rest: hm(Math.max(1, c.goal - c.min)), min: hm(c.min), pomo: Math.max(1, Math.ceil((c.goal - c.min) / 25)), left: c.left, due: c.due, dq: c.dq, bk: c.bk, st: c.st, ex: c.ex?.d })[k] ?? ''); }
+function fillLine(t, c) { return t.replace(/\{(\w+)\}/g, (_, k) => ({ rest: hm(Math.max(1, c.goal - c.min)), min: hm(c.min), pomo: Math.max(1, Math.ceil((c.goal - c.min) / 25)), left: c.left, due: c.due, dq: c.dq, bk: c.bk, st: c.st, ex: c.ex?.d, ts: c.ts?.d, tl: c.ts?.l, wk: c.wk[Math.floor(Math.random() * c.wk.length)] })[k] ?? ''); }
 function talk() {
   const c = situation(), pool = [];
   LINES.forEach(g => { if (g.ok(c)) g.l.forEach(x => { if (x[1] !== lastLine) for (let i = 0; i < g.w; i++) pool.push(x); }); });

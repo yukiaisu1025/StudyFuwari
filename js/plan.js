@@ -35,7 +35,7 @@ function autoReflow() {   // 日付が変わって最初にひらいたとき
 }
 
 const dayLoad = d => { const l = estSum(tasks().filter(t => t.date === d)) + bookMin(d), c = P().caps[toD(d).getDay()]; return { l, c, r: c ? Math.min(100, l / c * 100) : l ? 100 : 0, over: l > c }; };
-const goalHit = d => P().goal > 0 && dayMin(d) >= P().goal;
+const goalHit = d => goalOf(d) > 0 && dayMin(d) >= goalOf(d);
 const taskRow = (t, o = {}) => { const s = subj(t.sj); return `<li class="task${t.done ? ' done' : ''}" style="--c:${esc(s.c)}"><button type="button" class="ck" data-a="tick:${t.id}" aria-pressed="${!!t.done}" aria-label="${esc(t.title)}を${t.done ? '未完了にもどす' : '完了にする'}">${t.done ? hana() : ''}</button>
   <button type="button" class="tb" data-a="sheet:task|${t.id}"><b>${esc(t.title)}</b><small>${chip(t.sj)}${t.est ? `<span>${hm(t.est)}</span>` : ''}${t.start && !o.notime ? `<span>${t.start}から</span>` : ''}${t.due ? `<span class="${t.due <= addD(today(), 1) && !t.done ? 'rd' : ''}">しめきり ${md(t.due)}</span>` : ''}${t.pr === 3 ? '<span class="rd">大切</span>' : ''}${t.mv ? `<span>移動${t.mv}回</span>` : ''}</small></button>
   ${t.done ? '' : o.go ? '' : t.un && UN.has(t.un) ? ibtn('uopen:' + t.un, 'この単元をひらく', 'right', 'q') : ibtn('startTask:' + t.id, 'このタスクでタイマーを始める', 'play', 'q')}</li>`; };

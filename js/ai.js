@@ -11,13 +11,13 @@ const AI = {
 const GR = { j1: '中学1年', j2: '中学2年', j3: '中学3年', h1: '高校1年', h2: '高校2年', h3: '高校3年', ro: '高卒生' };
 const chat = [];
 
-// AI に送るのは、勉強の記録だけ。名前とノートの中身は送らない。
+// AI に送るのは、勉強の記録と、質問で答えた目標・にがてな科目だけ。名前とノートの中身は送らない。
 function digest() {
   const t = today(), p = P(), by = minsBySubj(addD(t, -13), t), prev = minsBySubj(addD(t, -27), addD(t, -14)), id = s => subj(s).name;
   const days = Array.from({ length: 14 }, (_, i) => addD(t, i - 13)).map(d => `${md(d)}(${WD[toD(d).getDay()]})${dayMin(d)}分`).join(' ');
   const T1 = tasks().filter(x => !x.done && (!x.date || x.date <= addD(t, 13))).sort(byTime).sort((a, b) => (a.date || '9') < (b.date || '9') ? -1 : 1).slice(0, 60);
   const dn = tasks().filter(x => x.date >= addD(t, -13) && x.date <= t);
-  return `今日: ${t}(${WD[toD(t).getDay()]})\n学年: ${GR[p.grade]}\n1日の目標: ${p.goal}分\n1日の上限(日〜土): ${p.caps.join(',')}分
+  return `今日: ${t}(${WD[toD(t).getDay()]})\n学年: ${GR[p.grade]}${p.aim ? `\nいちばんの目標: ${aimT(p)}` : ''}${p.weak?.length ? `\n本人がにがてと感じている科目: ${p.weak.map(sjN).join('、')}` : ''}${nextTest() ? `\n次のテスト: ${nextTest().l} ${nextTest().date}（あと${nextTest().d}日）` : ''}\n1日の目標: 月〜金${p.goal}分、土日${p.gw || p.goal}分\n1日の上限(日〜土、0は勉強を休む曜日): ${p.caps.join(',')}分
 直近14日: ${days}\n科目別(直近14日/その前の14日): ${p.subjects.map(s => `${s.name} ${Math.round(by[s.id] || 0)}分/${Math.round(prev[s.id] || 0)}分`).join('、')}
 予定の達成(直近14日): ${dn.filter(x => x.done).length}/${dn.length}\n連続: ${streak()}日\n志望校: ${targets().map((x, i) => x && `第${i + 1}志望 ${x.n} ${x.dept || ''} 目標偏差値${x.dv ?? '未入力'} 入試日 ${(x.exams || []).map(e => `${e.l}${e.d}`).join('・') || '未入力'}`).filter(Boolean).join(' / ') || '未登録'}
 模試: ${mocks().slice(-3).map(m => `${m.date} ${m.dv}${Object.entries(m.sub || {}).map(([k, v]) => ` ${k}${v}`).join('')}`).join(' / ') || 'なし'}
@@ -106,7 +106,7 @@ V.ai = {
     const adv = M.me.get('advice'), ins = insights();
     return `<header class="hd">${ibtn('go:home', 'ホームへ', 'left')}<h1>フワリンの作戦会議</h1></header>
     ${WEB ? webAi(ins, adv) : `<div class="two"><div><h2>記録からわかること</h2>${ins.length ? insList(ins) : '<p class="mut">タイマーや予定を使うと、ここに気づきが出てきます。</p>'}
-    <h2>AIのアドバイス</h2>${AI.on ? `<p class="mut">勉強時間・予定・志望校・模試・過去問の記録をAI（Claude）に送って分析します。名前とノートの中身は送りません。</p><div class="act l">${btn('advise', adv ? 'もう一度聞く' : 'アドバイスをもらう', 'ai', 'pri')}${btn('optim', '予定を最適化', 'move')}</div>` : `<p class="note">AIの機能は、このアプリをClaudeで開いたときに使えます。「記録からわかること」と「残った予定のふり分け」は、AIなしでも動きます。</p>`}
+    <h2>AIのアドバイス</h2>${AI.on ? `<p class="mut">勉強時間・予定・志望校・模試・過去問の記録と、学年・目標・にがてな科目をAI（Claude）に送って分析します。名前とノートの中身は送りません。</p><div class="act l">${btn('advise', adv ? 'もう一度聞く' : 'アドバイスをもらう', 'ai', 'pri')}${btn('optim', '予定を最適化', 'move')}</div>` : `<p class="note">AIの機能は、このアプリをClaudeで開いたときに使えます。「記録からわかること」と「残った予定のふり分け」は、AIなしでも動きます。</p>`}
     ${advHtml(adv)}<div id="opt">${optHtml()}</div></div>
     <div><h2>フワリンに相談</h2><div class="chat" id="chat">${chat.length ? chat.map(m => `<p class="${m.role}">${esc(m.content)}</p>`).join('') : bubble('smile', '勉強のやり方、計画、やる気が出ないとき。なんでも話してね。')}</div>
     ${AI.on ? `${askForm()}` : ''}</div></div>`}`;

@@ -149,5 +149,8 @@ const addLog = (sj, sec, at, k, t) => { const d = ymd(new Date(at)), x = clone(d
 const totalMin = () => { let s = 0; for (const d of M.days.values()) s += d.s.reduce((a, x) => a + x.sec, 0); return Math.floor(s / 60); };
 const points = () => { let b = 0; for (const d of M.days.values()) b += (d.b || []).length; return Math.max(0, totalMin() + b * 5 - Pet().spent); };
 const altitude = () => totalMin() * 10;
-const streak = () => { let n = 0, d = today(); if (!daySec(d)) d = addD(d, -1); while (daySec(d) >= 60) { n++; d = addD(d, -1); } return n; };
+const isOff = d => !P().caps[toD(d).getDay()];                                     // お休みの曜日（上限が「なし」の日）
+const goalOf = (d = today()) => { const p = P(); return toD(d).getDay() % 6 ? p.goal : p.gw || p.goal; };   // その日の目標（gw は土日。決めていなければ同じ）
+// 続いた日数。お休みの曜日は、勉強しなくても切れない（数にも入れない）
+const streak = () => { let n = 0, z = 0, d = today(); if (!daySec(d)) d = addD(d, -1); for (; ; d = addD(d, -1)) if (daySec(d) >= 60) { n++; z = 0; } else if (!isOff(d) || ++z > 6) return n; };
 const minsBySubj = (from, to) => { const r = {}; for (const d of M.days.values()) if (d.id >= from && d.id <= to) d.s.forEach(x => r[x.sj] = (r[x.sj] || 0) + x.sec / 60); return r; };

@@ -3,7 +3,7 @@ const shr = { size: 'post', d: '', ex: true, sch: false, msg: '' };
 const SIZES = { post: [1080, 1350], story: [1080, 1920], sq: [1080, 1080] };
 const imgOf = async src => { let u = src; if (!src.startsWith('data:')) { const r = await fetch(src); u = URL.createObjectURL(await r.blob()); } const i = new Image(); await new Promise((ok, ng) => { i.onload = ok; i.onerror = ng; i.src = u; }); return i; };
 const svgImg = s => imgOf('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"')));
-const comment = d => { const m = dayMin(d), g = P().goal, s = streak(); return !m ? 'きょうは、心と体のメンテナンスの日！' : m >= g && g ? '目標達成！ はなまるです。' : s >= 3 ? `${s}日つづいてるよ。すごい！` : m >= 60 ? 'しっかりがんばったね。えらい！' : '小さな一歩が、いちばん強い。'; };
+const comment = d => { const m = dayMin(d), g = goalOf(d), s = streak(); return !m ? 'きょうは、心と体のメンテナンスの日！' : m >= g && g ? '目標達成！ はなまるです。' : s >= 3 ? `${s}日つづいてるよ。すごい！` : m >= 60 ? 'しっかりがんばったね。えらい！' : '小さな一歩が、いちばん強い。'; };
 async function card(cv) {
   const [W, H] = SIZES[shr.size], d = shr.d || today(), x = cv.getContext('2d'); cv.width = W; cv.height = H; const FN = '"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif', f = (w, s) => x.font = `${w} ${s}px ${FN}`;
   try { await Promise.all([document.fonts.load('900 80px "Zen Maru Gothic"', '勉強時間0123'), document.fonts.load('700 40px "Zen Maru Gothic"', shr.msg + '科目')]); } catch (e) { }
@@ -11,7 +11,7 @@ async function card(cv) {
   x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.save(); x.beginPath(); x.rect(0, 0, W, top); x.clip(); x.drawImage(bg, (W - 800 * k) / 2, top - 520 * k, 800 * k, 520 * k); x.restore();
   x.fillStyle = '#fff'; for (let i = 0; i < 7; i++) { x.beginPath(); x.arc(i * W / 6, top + 26, i % 2 ? 100 : 118, 0, 7); x.fill(); }
   // フワリン
-  const mn = dayMin(d), fs = shr.size === 'sq' ? 340 : 430, fx = W - fs - 40, fy = top - fs * .84, fw = await imgOf(face(mn >= P().goal && mn ? 'sparkle' : mn ? 'smile' : 'shy')); x.drawImage(fw, fx, fy, fs, fs); const w = wearSvg(); if (w) x.drawImage(await svgImg(w.replace('<svg', '<svg width="400" height="400"')), fx, fy, fs, fs);
+  const mn = dayMin(d), fs = shr.size === 'sq' ? 340 : 430, fx = W - fs - 40, fy = top - fs * .84, fw = await imgOf(face(mn >= goalOf(d) && mn ? 'sparkle' : mn ? 'smile' : 'shy')); x.drawImage(fw, fx, fy, fs, fs); const w = wearSvg(); if (w) x.drawImage(await svgImg(w.replace('<svg', '<svg width="400" height="400"')), fx, fy, fs, fs);
   // ふきだし
   const msg = shr.msg || comment(d), bw = W - fs - 100, bx = 50, L = []; f(700, 40); let l = ''; for (const c of msg) { if (x.measureText(l + c).width > bw - 80) { L.push(l); l = c; } else l += c; } L.push(l); const bh = L.length * 58 + 60, by = Math.max(70, fy + fs * .42 - bh / 2);
   x.fillStyle = '#fff'; x.beginPath(); x.roundRect(bx, by, bw, bh, 40); x.moveTo(bx + bw - 6, by + bh / 2 - 22); x.lineTo(bx + bw + 38, by + bh / 2 + 10); x.lineTo(bx + bw - 6, by + bh / 2 + 24); x.fill(); x.fillStyle = '#11284a'; x.textBaseline = 'middle'; L.forEach((s, i) => x.fillText(s, bx + 40, by + 60 + i * 58));
