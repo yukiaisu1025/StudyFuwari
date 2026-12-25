@@ -10,6 +10,8 @@ const IC = {
   hanger: '<path d="M12 9.5V8a2 2 0 1 1 2-2M12 9.5L3.5 16c-1 1-.5 2.5 1 2.5h15c1.5 0 2-1.5 1-2.5z"/>', chart: '<path d="M4 20h16M7 16.5V11M12 16.5V5M17 16.5V8.5"/>', search: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
   pin: '<path d="M9 4h6l-1 6 3.5 3.5h-11L10 10zM12 13.5V20"/>', folder: '<path d="M3.5 6h6l2 2.5h9v11h-17z"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', pen: '<path d="M4.5 19.5l1-4L15.5 5.5l3 3-10 10zM4.5 19.5l4-1"/>', marker: '<path d="M8 14L16.5 4.5l4 3.5-8 9.5zM8 14l4.5 3.5-2 2H5zM3.5 21.5h9"/>',
   eraser: '<path d="M4 15.5l9-10 7 6-7.5 8.5H8zM8.5 10.5l7 6.2M7 20.5h13"/>', hand: '<path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11M11 10.5v-5a1.5 1.5 0 0 1 3 0V11M14 11V7a1.5 1.5 0 0 1 3 0v7c0 4-2 6.5-5.5 6.5-3 0-4.5-1.5-6-4.5L4 13c1-1.5 2.5-1 4 1"/>',
+  cards: '<rect x="7.5" y="3.5" width="12.5" height="14" rx="2.5"/><path d="M4.5 7.5v10a3 3 0 0 0 3 3h8.500M11 8.500h5.500M11 12h3.500"/>',
+  sound: '<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5zM15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>', eye: '<path d="M2.5 12C6 6.5 18 6.5 21.5 12 18 17.500 6 17.500 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
   review: '<path d="M5 12a7 7 0 0 1 12-5l2 2M19 4.5V9h-4.5M19 12a7 7 0 0 1-12 5l-2-2M5 19.5V15h4.5"/>', move: '<path d="M4 12h14M13 6.5l5.5 5.5-5.5 5.5"/>', chat: '<path d="M4 5h16v11H11l-4.5 4V16H4z"/>', save: '<path d="M12 4v11M8 11.5l4 4 4-4M5 19.5h14"/>', clear: '<path d="M6 3.5h12v17H6zM9 9l6 6M15 9l-6 6"/>'
 };
 const ic = n => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n].replace(/\.(\d)00\b/g, '.$1')}</svg>`;
@@ -66,7 +68,7 @@ function draw() {
   dq = 0; const s = V[view], main = $('#view'), y = scrollY;
   main.className = 'v-' + view; main.innerHTML = s.html(); s.init?.(main);
   $$('.tabs button').forEach(b => { const on = b.dataset.a.split(':')[1].split(',').includes(s.tab || view); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
-  $('#due').textContent = dueNotes().length || ''; scrollTo(0, y);
+  $('#due').textContent = dueNotes().length + dueDecks().length || ''; scrollTo(0, y);
 }
 const redraw = () => { if (!dq) dq = requestAnimationFrame(() => { if (V[view].still?.()) { dq = 0; return; } draw(); }); };
 
