@@ -46,6 +46,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none}
 
 /* ボタン */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:9px 18px;border-radius:99px;background:var(--panel);font-weight:700;white-space:nowrap;transition:background .15s,transform .16s var(--eo)}
+a.btn{color:inherit;text-decoration:none}
 .btn:hover{background:var(--panel2)}.btn:active{transform:scale(.97)}
 .btn.pri{background:var(--btn);color:var(--on)}.btn.pri:hover{background:var(--btnh)}
 .btn.gh{background:none}.btn.gh:hover{background:var(--panel)}

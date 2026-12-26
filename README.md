@@ -5,6 +5,8 @@
 
 ### 👉 [アプリをひらく](https://yukiaisu1025.github.io/StudyFuwari/)
 
+くわしい紹介は、[公式サイト](https://yukiaisu1025.github.io/StudyFuwari-site/)で見られます。
+
 ![ホーム・勉強・復習の画面](docs/gamen.jpg)
 
 いまはベータ版（お試し版）です。機能や見た目が変わることがあります。
