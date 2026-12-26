@@ -1,9 +1,9 @@
 // オフラインでも開けるように、アプリのファイルを端末に置いておく。
 // VERSION・FILES・SG は tools/make-sw.mjs が書きかえる（手で直さない）。
 // 問題データ（js/sg/）は大きいので別にして、使ったときに置く。アプリを直しても、問題が同じなら取りなおさない。
-const VERSION = '4dd4c0c9ea';
+const VERSION = '50eda98cd8';
 const SG = '4be2ed8baf';
-const FILES = ["./","css/style.css","data/schools.json","img/fuwarin/angry.webp","img/fuwarin/cry.webp","img/fuwarin/fight.webp","img/fuwarin/grin.webp","img/fuwarin/love.webp","img/fuwarin/normal.webp","img/fuwarin/panic.webp","img/fuwarin/question.webp","img/fuwarin/sad.webp","img/fuwarin/shy.webp","img/fuwarin/sleepy.webp","img/fuwarin/smile.webp","img/fuwarin/smug.webp","img/fuwarin/sparkle.webp","img/fuwarin/surprise.webp","img/fuwarin/wink.webp","img/icon-180.png","img/icon-192.png","img/icon-512.png","img/icon-64.png","img/icon-maskable.png","js/acc.js","js/ai.js","js/app.js","js/books.js","js/cards.js","js/exam.js","js/fuwarin.js","js/learn.js","js/notes.js","js/past.js","js/pics.js","js/plan.js","js/schools.js","js/sg/units.js","js/share.js","js/sound.js","js/store.js","js/teach.js","js/timer.js","js/tut.js","js/ui.js","manifest.webmanifest"];
+const FILES = ["./","css/style.css","data/schools.json","img/fuwarin/angry.webp","img/fuwarin/cry.webp","img/fuwarin/fight.webp","img/fuwarin/grin.webp","img/fuwarin/love.webp","img/fuwarin/normal.webp","img/fuwarin/panic.webp","img/fuwarin/question.webp","img/fuwarin/sad.webp","img/fuwarin/shy.webp","img/fuwarin/sleepy.webp","img/fuwarin/smile.webp","img/fuwarin/smug.webp","img/fuwarin/sparkle.webp","img/fuwarin/surprise.webp","img/fuwarin/wink.webp","img/icon-180.png","img/icon-192.png","img/icon-512.png","img/icon-64.png","img/icon-maskable.png","js/acc.js","js/ai.js","js/app.js","js/books.js","js/cards.js","js/exam.js","js/fuwarin.js","js/learn.js","js/motion.js","js/notes.js","js/past.js","js/pics.js","js/plan.js","js/schools.js","js/sg/units.js","js/share.js","js/sound.js","js/store.js","js/teach.js","js/timer.js","js/tut.js","js/ui.js","manifest.webmanifest"];
 // 同じ github.io にあるほかのアプリの保存には、さわらない
 const PRE = 'studyfuwari-', APP = PRE + 'app-' + VERSION, FONT = PRE + 'font', DATA = PRE + 'sg-' + SG;
 
@@ -17,7 +17,7 @@ self.addEventListener('fetch', e => {
   }
   if (u.origin !== location.origin || !u.href.startsWith(self.registration.scope)) return;
   if (u.pathname.includes('/js/sg/') && !u.pathname.endsWith('/units.js')) {
-    e.respondWith(caches.open(DATA).then(async c => { const hit = await c.match(u.href); if (hit) return hit; const x = await fetch(new Request(u.href, { cache: 'reload' })); if (x.ok) await c.put(u.href, x.clone()); return x; }));
+    e.respondWith(caches.open(DATA).then(async c => { const hit = await c.match(u.href); if (hit) return hit; const x = await fetch(new Request(u.href, { cache: 'reload' })); if (x.ok) e.waitUntil(c.put(u.href, x.clone())); return x; }));
     return;
   }
   e.respondWith(caches.open(APP).then(async c => (await c.match(r.mode === 'navigate' ? './' : r, { ignoreSearch: true })) || fetch(r)));

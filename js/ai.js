@@ -112,10 +112,10 @@ V.ai = {
     ${AI.on ? `${askForm()}` : ''}</div></div>`}`;
   }, init() { const c = $('#chat'); if (c) c.scrollTop = c.scrollHeight; }
 };
-const busyUi = (el, t) => { el.classList.remove('no'); el.innerHTML = `<div class="think">${fuwa('question')}<p>${t}</p>${btn('aistop', 'やめる', 'x', 'gh')}</div>`; };
+const busyUi = (el, t) => { el.classList.remove('no'); el.innerHTML = `<div class="think">${fuwa('question')}<p>${t}<span class="d3" aria-hidden="true"><i></i><i></i><i></i></span></p>${btn('aistop', 'やめる', 'x', 'gh')}</div>`; };
 A.aistop = () => AI.ctl?.abort();
 A.advise = async () => {
-  if (AI.busy) return; AI.busy = 'adv'; const el = $('#adv'); busyUi(el, '記録を見ながら考えています…');
+  if (AI.busy) return; AI.busy = 'adv'; const el = $('#adv'); busyUi(el, '記録を見ながら考えています');
   try {
     const { text } = await AI.call(`${advAsk()}`, { cache: false, onText: ({ text }) => { if (el.isConnected) { el.innerHTML = '<p></p>' + btn('aistop', 'やめる', 'x', 'gh'); el.firstChild.textContent = text; } } });
     Store.put('me', { id: 'advice', t: text, at: Date.now() }, true);

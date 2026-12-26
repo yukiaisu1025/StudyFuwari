@@ -176,8 +176,8 @@ V.review = {
   },
   init() { $$('[data-rp]').forEach(c => drawAll(c.getContext('2d'), M.ink.get(c.dataset.rp).k)); loadPhs(); }, leave() { rv.id = null; rv.open = false; }
 };
-A.rvs = (e, id) => { rv.id = id; rv.open = false; draw(); scrollTo(0, 0); }; A.rvo = () => { rv.open = true; draw(); }; A.rvx = () => { rv.id = null; draw(); };
-A.rate = (e, r) => { const n = clone(M.notes.get(rv.id)), old = clone(n); n.rev = rate(n, +r); const k = 'r:' + n.id; bonus(today(), k, true); Store.put('notes', n, true); const nx = dueNotes()[0]; rv.id = nx?.id || null; rv.open = false; draw(); scrollTo(0, 0); toast(`次は${mdw(n.rev.n)}。＋5ポイント`, () => { Store.put('notes', old); bonus(today(), k, false); }); };
+A.rvs = (e, id) => { rv.id = id; rv.open = false; draw('+'); scrollTo(0, 0); }; A.rvo = () => { rv.open = true; draw(); }; A.rvx = () => { rv.id = null; draw('-'); };
+A.rate = (e, r) => { const n = clone(M.notes.get(rv.id)), old = clone(n); n.rev = rate(n, +r); const k = 'r:' + n.id; bonus(today(), k, true); Store.put('notes', n, true); const nx = dueNotes()[0]; rv.id = nx?.id || null; rv.open = false; draw(nx ? '+' : '-'); scrollTo(0, 0); toast(`次は${mdw(n.rev.n)}。＋5ポイント`, () => { Store.put('notes', old); bonus(today(), k, false); }); };
 A.ics = () => {
   const by = {}; notes().filter(n => n.rev).forEach(n => { const d = n.rev.n < today() ? today() : n.rev.n; (by[d] = by[d] || []).push(n.title || '無題'); });
   const c = s => s.replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n'), f = d => d.replace(/-/g, ''), st = new Date().toISOString().replace(/[-:]|\.\d+/g, ''), ev = (id, d, t, x) => ['BEGIN:VEVENT', `UID:${id}@study-fuwari`, `DTSTAMP:${st}`, `DTSTART:${f(d)}T190000`, `DTEND:${f(d)}T191500`, `SUMMARY:${c(t)}`, x ? `DESCRIPTION:${c(x)}` : '', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0M', `DESCRIPTION:${c(t)}`, 'END:VALARM', 'END:VEVENT'].filter(Boolean);

@@ -21,10 +21,27 @@
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" media="print">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<!-- 起動の画面：部品がとどくたびに、棒がのびる。用意ができたら js/motion.js の bootEnd が消す -->
+<div id="boot" role="status"><svg class="b1" viewBox="-80 -50 158 74" aria-hidden="true"><path d="M-62 22a21 21 0 0 1 4-41 30 30 0 0 1 54-17 25 25 0 0 1 45 12 24 24 0 0 1 19 46z"/></svg><svg class="b2" viewBox="-80 -50 158 74" aria-hidden="true"><path d="M-62 22a21 21 0 0 1 4-41 30 30 0 0 1 54-17 25 25 0 0 1 45 12 24 24 0 0 1 19 46z"/></svg><svg class="b3" viewBox="-80 -50 158 74" aria-hidden="true"><path d="M-62 22a21 21 0 0 1 4-41 30 30 0 0 1 54-17 25 25 0 0 1 45 12 24 24 0 0 1 19 46z"/></svg>
+  <span class="bfw"><img src="img/fuwarin/normal.webp" alt="" width="320" height="320"></span><b>StudyFuwari</b>
+  <div class="lbar"><s></s></div><p>フワリンを呼んでいます…</p><button type="button" class="btn" hidden>もう一度ひらく</button></div>
+<script>
+(() => {
+  const b = document.getElementById('boot'), s = b.querySelector('s'), p = b.querySelector('p'), r = b.querySelector('button'), h = new Date().getHours(), all = 22; let n = 0;
+  b.className = h >= 5 && h < 16 ? '' : h >= 16 && h < 19 ? 'pm' : 'nt';
+  const say = t => { p.textContent = t; r.hidden = false; };
+  document.addEventListener('load', e => { if (e.target.tagName === 'SCRIPT') s.style.width = Math.min(92, ++n / all * 92) + '%'; }, true);
+  document.addEventListener('error', e => { if (e.target.tagName === 'SCRIPT') say('うまく読みこめませんでした。電波のあるところで、もう一度ひらいてね。'); }, true);
+  setTimeout(() => b.isConnected && r.hidden && say('時間がかかっています。もう少し待つか、もう一度ひらいてみてね。'), 12000);
+  r.onclick = () => location.reload();
+  // 文字の形（Webフォント）は、とどいてから当てる。待っているあいだに画面を止めない
+  const f = document.querySelector('link[media=print]'), on = () => { f.media = 'all'; }; f.sheet ? on() : f.addEventListener('load', on);
+})();
+</script>
 <nav class="tabs" aria-label="メニュー">
   <a class="logo" href="#home" data-a="go:home"><img src="img/icon-192.png" alt="" width="192" height="192"><b>StudyFuwari</b></a>
   <button type="button" data-a="tab:home"><svg class="ic" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5H14V15h-4v5.5H5.5A1.5 1.5 0 0 1 4 19z"/></svg><span>ホーム</span></button>
@@ -33,13 +50,14 @@
   <button type="button" data-a="tab:timer"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 3h5M12 3v3"/></svg><span>タイマー</span></button>
   <button type="button" data-a="tab:school"><svg class="ic" viewBox="0 0 24 24"><path d="M6 21V4M6 4.5c4-2.5 7 2 12 0v9c-5 2-8-2.5-12 0"/></svg><span>志望校</span></button>
 </nav>
-<main id="view"><p class="boot">フワリンを呼んでいます…</p></main>
+<main id="view"></main>
 <button type="button" id="pill" data-a="go:timer" hidden></button>
 <dialog id="sheet"></dialog>
 <div id="toast" role="status"></div>
 <noscript>このアプリを使うには、JavaScriptを有効にしてください。</noscript>
 <script src="js/store.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/motion.js"></script>
 <script src="js/acc.js"></script>
 <script src="js/fuwarin.js"></script>
 <script src="js/plan.js"></script>

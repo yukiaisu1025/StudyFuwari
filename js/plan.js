@@ -88,9 +88,10 @@ V.plan = {
     ${rowBtn(WEB ? 'sheet:aiask|opt' : 'go:ai', 'ai', 'AIにまかせる', '志望校と残り日数から、2週間の予定を組みなおす')}</aside></div>`;
   }
 };
-A.pmode = (e, v) => { plan.mode = v; draw(); };
+const PMV = '.two>div:first-child';
+A.pmode = (e, v) => { const m = Mo.dir(['day', 'week', 'month'], plan.mode, v); plan.mode = v; draw(m, PMV); };
 A.pday = (e, d) => { plan.d = d; plan.mode = 'day'; closeSheet(); view === 'plan' ? draw() : go('plan'); };
-A.pstep = (e, n) => { n = +n; if (plan.mode === 'month') { const d = toD(plan.d); plan.d = ymd(new Date(d.getFullYear(), d.getMonth() + n, 1)); } else plan.d = addD(plan.d, plan.mode === 'week' ? n * 7 : n); draw(); };
+A.pstep = (e, n) => { n = +n; if (plan.mode === 'month') { const d = toD(plan.d); plan.d = ymd(new Date(d.getFullYear(), d.getMonth() + n, 1)); } else plan.d = addD(plan.d, plan.mode === 'week' ? n * 7 : n); draw(n > 0 ? '+' : '-', PMV); };
 A.pfil = (e, v) => { plan.f = v; draw(); };
 F.quick = (f, o) => { const t = o.t.trim(); if (!t) return; f.reset(); Store.put('tasks', { id: uid(), title: t, sj: P().subjects.at(-1).id, est: 30, pr: 2, date: '' }); toast('「いつかやる」に入れました'); };
 

@@ -69,15 +69,16 @@ function toast(t, undo) {
   clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), undo ? 7000 : 3200);
 }
 function openSheet(name, arg, values) {
-  const d = $('#sheet'), s = SH[name](arg); if (!s) return;
+  const d = $('#sheet'), s = SH[name](arg); if (!s) return; const was = d.open || performance.now() - Mo.cl < 60, same = was && sheet?.[0] === name, mb = same ? Mo.before(d) : null, sh = Mo.sh; Mo.sh = '';
   sheet = [name, arg]; d.className = s.cls || '';
   const to = $('#toast', d);
   d.innerHTML = `<div class="shd"><h2>${s.title}</h2>${ibtn('close', 'とじる', 'x')}</div><div class="sbd">${s.html}</div>`;
   if (to) d.append(to); if (!d.open) d.showModal();
   d.scrollTop = 0; $('.sbd', d).scrollTop = 0; s.init?.(d);
   if (values) for (const [id, v] of Object.entries(values)) { const e = document.getElementById(id); if (e) { if (/checkbox|radio/.test(e.type)) e.checked = v; else e.value = v; } }
+  if (mb) { Mo.segs(d, mb.g); Mo.bars(d, mb.bar); } if (was && (sh || !same)) Mo.swap(d, sh);
 }
-function closeSheet() { const d = $('#sheet'); const to = $('#toast', d); if (to) document.body.append(to); if (d.open) d.close(); }
+function closeSheet() { const d = $('#sheet'); const to = $('#toast', d); if (to) document.body.append(to); if (d.open) { Mo.cl = performance.now(); d.close(); } }
 A.close = closeSheet;
 A.sheet = (el, arg) => { const [n, ...r] = arg.split('|'); openSheet(n, r.join('|')); };
 
@@ -92,17 +93,17 @@ document.addEventListener('change', e => { const c = e.target.dataset.c; if (c &
 function go(v, keep) {
   if (!V[v]) v = 'home';
   if (V[view]?.leave && view !== v) V[view].leave();
-  view = v; if (SUBOF[v] === 'learn') lastLearn = v; draw(); if (!keep) scrollTo(0, 0);
+  const mv = Mo.kind(view, v); view = v; if (SUBOF[v] === 'learn') lastLearn = v; draw(mv); if (!keep) scrollTo(0, 0);
   if (location.hash.slice(1) !== v) { try { history.replaceState(null, '', '#' + v); } catch (e) { } }
 }
 A.go = (el, v) => { closeSheet(); go(v); };
 let dq = 0;
-function draw() {
+function draw(mv, q) {
   $$('#view .fold').forEach(foKeep);
-  dq = 0; const s = V[view], main = $('#view'), y = scrollY;
+  dq = 0; const s = V[view], main = $('#view'), y = scrollY, tb = $('.tabs [aria-current]'), mb = Mo.before(main), vw = view; document.documentElement.classList.toggle('calm', !!P().calm);
   main.className = 'v-' + view; main.innerHTML = s.html(); s.init?.(main);
   $$('.tabs button').forEach(b => { const on = b.dataset.a === 'tab:' + tabOf(view); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
-  $('#due').textContent = dueAll().all || ''; scrollTo(0, y);
+  $('#due').textContent = dueAll().all || ''; scrollTo(0, y); if (view === vw) Mo.after(main, mb, mv, q, vw); Mo.tab(tb, $('.tabs [aria-current]'));
 }
 const redraw = () => { if (!dq) dq = requestAnimationFrame(() => { if (V[view].still?.()) { dq = 0; return; } draw(); }); };
 

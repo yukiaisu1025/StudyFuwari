@@ -3,7 +3,7 @@ let hsay = null;
 const far = m => m >= 600 ? `約${Math.round(m / 60).toLocaleString()}時間` : hm(Math.max(1, m));
 V.home = {
   html() {
-    if (!hsay) hsay = talk(); const t = today(), al = altitude(), nx = nextMark(al), ls = lastMark(al), cd = countdown(), p = P(), gl = goalOf(t), mn = dayMin(t), by = Object.entries(minsBySubj(t, t)).sort((a, b) => b[1] - a[1]), td = tasks().filter(x => x.date === t).sort((a, b) => a.done - b.done || byTime(a, b)), bks = homeBooks(), nb = bookDay(t).length, due = dueAll(), re = autoReflow.info, room = Math.max(3, 6 - nb), any = totalMin() > 0;
+    if (!hsay) hsay = talk(); const t = today(), al = altitude(), nx = nextMark(al), ls = lastMark(al), cd = countdown(), p = P(), gl = goalOf(t), mn = dayMin(t), by = Object.entries(minsBySubj(t, t)).sort((a, b) => b[1] - a[1]), td = tasks().filter(x => x.date === t).sort((a, b) => !!a.done - !!b.done || byTime(a, b)), bks = homeBooks(), nb = bookDay(t).length, due = dueAll(), re = autoReflow.info, room = Math.max(3, 6 - nb), any = totalMin() > 0;
     const pc = nx ? (al - ls.m) / (nx.m - ls.m) * 100 : 100;
     return `<section class="hero">${scene(al)}<div class="hin"><div class="htop"><button type="button" class="cd${cd.no ? ' no' : ''}" data-a="${cd.a}">${cd.no ? `<small>${cd.no}を入れると</small><b class="s">カウントダウン</b><small>がここに出ます</small>` : `<small>${esc(cd.t)}</small><b>${cd.d === 0 ? '今日' : `<span>あと</span>${cd.d}<span>日</span>`}</b><small>${esc(cd.s)}</small>`}</button><div class="hbtn">${ibtn('go:room', 'フワリンの部屋', 'hanger')}${ibtn('go:config', '設定', 'gear')}</div></div>
       <button type="button" class="hs" data-a="hsay"><span class="sb">${esc(hsay.t)}</span>${fuwa(hsay.f, 'fl')}</button>
@@ -11,7 +11,7 @@ V.home = {
       <svg class="edge" viewBox="0 0 800 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46V30a60 40 0 0 1 100-8 70 46 0 0 1 120-4 62 40 0 0 1 110 2 76 48 0 0 1 130-4 60 40 0 0 1 104 4 72 46 0 0 1 124-2 60 40 0 0 1 112 14v14z"/></svg></section>
     <div class="body">${Store.demo ? `<div class="note"><p>サンプルのデータで動いています。ここでの変更は保存されません。</p>${btn('demoEnd', '自分のデータにもどる', 'undo')}</div>` : ''}
     ${re ? `<div class="note"><p>終わらなかった<b>${re.mv.length}こ</b>を、これからの日にふり分けておいたよ。</p><div class="act l">${btn('sheet:reinfo', '見る', 'cal')}${btn('reundo', '元に戻す', 'undo')}</div></div>` : ''}
-    ${!Store.demo && p.done && p.nw !== NEWS ? `<div class="note"><p><b>きみのことを教えて。</b>フワリンの質問に答えると、おすすめと予定が、きみ向けになります。1分で終わるよ。</p><div class="act l">${btn('newsX', 'あとで', '')}${btn('tustart', '答える', 'chat')}</div></div>` : ''}
+    ${!Store.demo && p.done && (p.nw || '') < '1.6' ? `<div class="note"><p><b>きみのことを教えて。</b>フワリンの質問に答えると、おすすめと予定が、きみ向けになります。1分で終わるよ。</p><div class="act l">${btn('newsX', 'あとで', '')}${btn('tustart', '答える', 'chat')}</div></div>` : ''}
     ${first3()}
     <div class="go"><div class="gl"><small>きょう</small><b>${hm(mn)}</b>${goalHit(t) ? hana() : `<small>／ ${isOff(t) ? '今日はお休みの日' : `目標 ${hm(gl)}`}</small>`}</div><div class="gb" role="img" aria-label="目標${hm(gl)}のうち${hm(mn)}">${by.map(([k, m]) => `<s style="width:${m / Math.max(gl, mn) * 100}%;background:${esc(subj(k).c)}"></s>`).join('')}</div>${by.length ? `<p class="gk">${by.map(([k, m]) => `<span>${chip(k)} ${hm(m)}</span>`).join('')}</p>` : ''}
     <div class="act l">${btn('go:timer', T && !fresh() ? 'タイマーにもどる' : 'タイマーをはじめる', 'play', 'pri big')}${goalHit(t) ? btn('go:share', 'カードにする', 'share', 'big') : ''}</div></div>
@@ -19,7 +19,8 @@ V.home = {
     <div class="two"><div><div class="h2r"><h2>今日のやること</h2>${btn('sheet:task||' + t, 'いれる', 'plus')}</div>${td.length || bks ? `<ul class="tasks">${bks}${td.slice(0, room).map(x => taskRow(x)).join('')}</ul>${td.length > room ? btn('go:plan', `ほかの${td.length - room}こも見る`, 'cal') : ''}` : `<p class="mut">まだ何も入っていません。${tasks().some(x => !x.done && x.date > t) ? '明日からの予定は「計画」にあります。' : 'まずは1つだけ、入れてみよう。'}</p>`}</div>
     <div>${any ? `<div class="h2r"><h2>この7日間</h2>${btn('go:stats', '記録', 'chart')}</div>${bars(Array.from({ length: 7 }, (_, i) => addD(t, i - 6)).map(d => ({ k: d, l: d === t ? '今日' : WD[toD(d).getDay()], by: minsBySubj(d, d), hit: goalHit(d) })))}` : ''}
     <div class="more2">${any ? rowBtn('go:ai', 'ai', 'フワリンの作戦会議', '記録からのアドバイス。AIにも相談できる') : ''}${rowBtn('go:guide', 'bulb', '使いかた', 'どこで、なにができるか')}</div></div></div></div>`;
-  }
+  },
+  init() { const al = altitude(); if (Mo.alt !== null && al > Mo.alt) Mo.num($('.alt b'), Mo.alt, al, altTxt); Mo.alt = al; }
 };
 const dueRow = a => `<button type="button" class="rvrow" data-a="go:review">${ic('review')}<span><b>今日の復習が${a.all}こ</b><small>${a.t}</small></span>${ic('right')}</button>`;
 // はじめての人に、まずやること3つ。ぜんぶできるか、とじるか、4日使うと消える
@@ -33,8 +34,8 @@ A.f3x = () => setP({ f3: 1 });
 const countdown = () => { const p = P(), e = nextExam(), s = nextTest(); if (s && (p.aim === 'test' || !e)) return { a: 'sheet:test', t: s.l, d: s.d, s: `${mdw(s.date)}から` }; if (e) return { a: 'go:school', t: e.n.replace(/^.{2,3}[都道府県]立/, '').replace('高等学校', '高校'), d: e.d, s: `${e.l}・${md(e.date)}` }; return p.aim === 'test' ? { a: 'sheet:test', no: 'テストの日' } : { a: 'go:school', no: '志望校' }; };
 const homeBooks = () => { const f = plan.f; plan.f = ''; const r = bookRows(today()); plan.f = f; return r; };
 // 新しくなったことの案内（1つの版につき1回だけホームに出す）
-const NEWS = '1.6';
-SH.news = () => { if (!Store.demo && P().nw !== NEWS) setP({ nw: NEWS }); return { title: '新しくなったこと', html: `<ul class="nws">${[['chat', 'フワリンの質問', '学年や目標、にがてな科目、使える時間を教えると、問題のおすすめと予定、ホームのカウントダウンが、きみ向けになります。続けて、画面の案内も見られます。', 'tustart', '質問に答える'], ['review', 'フワリンに教える', 'まちがえた問題の復習が、かわりました。フワリンが、前のきみと同じまちがいをしてきます。○か×をつけて、正しい答えを教えてね。残したコツは、次にまよったとき、ヒントになって返ってきます。', 'go:review', '「勉強」の「復習」から'], ['home', '画面の整理', '下のメニューを5つにしました。ノートと暗記カードは「勉強」、勉強の記録は「タイマー」、模試と過去問は「志望校」の、上のきりかえにあります。復習は1か所にまとめました。', 'go:guide', '使いかたを見る'], ['edit', 'スタディーズ', '中学と高校の5教科、172の単元の問題がとけます。ヒントと解説つきで、点数はSからEで出ます。', 'go:learn', '下の「勉強」から'], ['book', 'アンダースタンド', '単元のポイントを、図とフワリンのひとことで短くまとめた解説です。', 'go:learn', '単元のページの「解説を読む」から'], ].map(([i, t, d, a, w]) => `<li>${ic(i)}<div><b>${t}</b><p>${d}</p><button type="button" class="lk" data-a="${a}">${w}</button></div></li>`).join('')}</ul>` }; };
+const NEWS = '1.7';
+SH.news = () => { if (!Store.demo && P().nw !== NEWS) setP({ nw: NEWS }); return { title: '新しくなったこと', html: `<ul class="nws">${[['play', 'なめらかな動き', '画面のきりかえ、計画の日送り、カードめくりが、なめらかに動くようになりました。問題や学校の一覧を待つあいだは、進みぐあいが見えます。動きが気になるときは、「画面の動きをひかえめにする」をえらべます。', 'go:config', '設定へ'], ['chat', 'フワリンの質問', '学年や目標、にがてな科目、使える時間を教えると、問題のおすすめと予定、ホームのカウントダウンが、きみ向けになります。続けて、画面の案内も見られます。', 'tustart', '質問に答える'], ['review', 'フワリンに教える', 'まちがえた問題の復習が、かわりました。フワリンが、前のきみと同じまちがいをしてきます。○か×をつけて、正しい答えを教えてね。残したコツは、次にまよったとき、ヒントになって返ってきます。', 'go:review', '「勉強」の「復習」から'], ['home', '画面の整理', '下のメニューを5つにしました。ノートと暗記カードは「勉強」、勉強の記録は「タイマー」、模試と過去問は「志望校」の、上のきりかえにあります。復習は1か所にまとめました。', 'go:guide', '使いかたを見る'], ['edit', 'スタディーズ', '中学と高校の5教科、172の単元の問題がとけます。ヒントと解説つきで、点数はSからEで出ます。図でわかる解説「アンダースタンド」もあります。', 'go:learn', '下の「勉強」から']].map(([i, t, d, a, w]) => `<li>${ic(i)}<div><b>${t}</b><p>${d}</p><button type="button" class="lk" data-a="${a}">${w}</button></div></li>`).join('')}</ul>` }; };
 A.newsX = () => setP({ nw: NEWS });
 A.hsay = () => { hsay = talk(); draw(); };
 SH.reinfo = () => ({ title: 'ふり分けた予定', html: `<p>大切なものから順に、1日の上限をこえない日へ入れました。</p>${moveList(autoReflow.info.mv.filter(m => M.tasks.has(m.id)))}<p class="mut">自動のふり分けは、設定で止められます。</p>` });
@@ -73,7 +74,7 @@ V.stats = {
     <div><h2>16週間のあしあと</h2><div class="heat">${hd}</div><p class="hk"><small>少ない</small><i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><small>目標達成</small></p><div class="dnv">${ibtn('stday:' + addD(sd, -1), '前の日', 'left')}<h2>${mdw(sd)}</h2>${sd < t ? ibtn('stday:' + addD(sd, 1), '次の日', 'right') : ''}<b>${hm(dayMin(sd))}</b></div>${day(sd).s.length ? logList(sd) : '<p class="mut">この日の記録はありません。</p>'}${btn('sheet:log|' + sd, 'あとから記録をたす', 'plus')}</div></div>`;
   }
 };
-A.stp = (e, v) => { stt.r = v; draw(); }; A.stday = (e, d) => { stt.d = d; draw(); };
+A.stp = (e, v) => { const m = Mo.dir(['w', 'm', 'q'], stt.r, v); stt.r = v; draw(m, '.nums,.two>div:first-child'); }; A.stday = (e, d) => { const m = d >= (stt.d || today()) ? '+' : '-'; stt.d = d; draw(m, '.dnv~.logs,.dnv~.mut'); };
 
 // ---- フワリンの部屋 ----
 const rm = { k: 'head', msg: null };
@@ -105,9 +106,9 @@ V.config = {
     <div class="folds">${fold('aim', '目標・テスト・にがて', [AIM[p.aim] ? aimT(p) : '目標はまだ', nextTest() ? `${esc(nextTest().l)}まで${nextTest().d}日` : '', p.weak?.length ? `にがて ${p.weak.map(sjN).join('・')}` : ''].filter(Boolean).join('／'), `<div class="form">${field('いちばんの目標', `<select id="cA" data-c="cA">${opt([...(AIM[p.aim] ? [] : [['', 'えらんでね']]), ...Object.keys(AIM).map(k => [k, AIM[k].t(p.grade)])], p.aim)}</select>`)}</div><div class="act l">${btn('sheet:test', nextTest() ? '次のテストをなおす' : '次のテストを入れる', 'cal')}</div><h3>にがてな科目</h3>${chips('cK', SJ5.map(([k, n]) => [k, n, subj(k).c]), k => (p.weak || []).includes(k))}`)}
     ${fold('caps', '1日に入れる予定の上限', cw.length > 1 ? '曜日ごとに決めています' : `平日 ${cw[0] ? hm(cw[0]) : 'なし'}・土 ${p.caps[6] ? hm(p.caps[6]) : 'なし'}・日 ${p.caps[0] ? hm(p.caps[0]) : 'なし'}`, `<div class="caps">${[1, 2, 3, 4, 5, 6, 0].map(i => `<label><span>${WD[i]}</span><select id="cap${i}" data-c="cap" data-i="${i}">${opt([0, 30, 60, 90, 120, 150, 180, 240, 300, 360, 480, 600].map(m => [m, m ? hm(m) : 'なし']), p.caps[i])}</select></label>`).join('')}</div>`)}
     ${fold('subj', '科目の名前と色', p.subjects.map(s => esc(s.name)).join('・'), `<ul class="ed">${p.subjects.map(s => `<li><input type="color" id="sc-${s.id}" value="${esc(s.c)}" data-c="sjc" data-id="${s.id}" aria-label="${esc(s.name)}の色"><input id="sn-${s.id}" value="${esc(s.name)}" maxlength="12" data-c="sjn" data-id="${s.id}" aria-label="科目の名前">${s.id === 'etc' ? '<span class="ib"></span>' : ibtn('sjd:' + s.id, `${esc(s.name)}を消す`, 'trash')}</li>`).join('')}</ul><form data-f="sja" class="qf"><input id="sjN" name="n" maxlength="12" placeholder="科目をたす（例：情報、日本史）" autocomplete="off"><button class="ib pri" aria-label="追加">${ic('plus')}</button></form>`)}</div>
-    <div class="act l">${btn('tustart', 'フワリンの質問に答えなおす', 'chat')}</div><h2>動き</h2>${[['auto', '終わらなかった予定を、次の日に自動でふり分ける'], ['chain', '集中と休けいを、自動で切りかえる'], ['sound', 'タイマーの音を鳴らす']].map(([k, l]) => `<label class="sw"><input type="checkbox" id="c-${k}" data-c="csw" data-k="${k}"${p[k] ? ' checked' : ''}><span>${l}</span></label>`).join('')}</div>
+    <div class="act l">${btn('tustart', 'フワリンの質問に答えなおす', 'chat')}</div><h2>動き</h2>${[['auto', '終わらなかった予定を、次の日に自動でふり分ける'], ['chain', '集中と休けいを、自動で切りかえる'], ['sound', 'タイマーの音を鳴らす'], ['calm', '画面の動きをひかえめにする']].map(([k, l]) => `<label class="sw"><input type="checkbox" id="c-${k}" data-c="csw" data-k="${k}"${p[k] ? ' checked' : ''}><span>${l}</span></label>`).join('')}</div>
     <div><h2>データ</h2><p class="mut" id="sync">${Store.demo ? 'サンプルのデータを表示しています。' : WEB && Store.status === 'local' ? '記録は、この端末のこのブラウザの中だけに保存します。機種変更のときや、もしものときのために、ときどきバックアップを書き出しておいてね。写真もいっしょに入ります。' : SYNC[Store.status] || SYNC.local}</p><div class="act l">${btn('expo', 'バックアップを書き出す', 'save')}<label class="btn">${ic('undo')}<span>バックアップを読みこむ</span><input type="file" id="impo" accept=".json,application/json" data-c="impo"></label>${Store.demo ? btn('demoEnd', '自分のデータにもどる', 'undo') : btn('demo', 'サンプルで試す', 'ai')}${btn('sheet:wipe', 'すべて消す', 'trash', 'dng')}</div>
-    <h2>このアプリについて</h2><div class="about"><img src="img/icon-192.png" alt="StudyFuwariのアイコン" width="192" height="192"><p><b>StudyFuwari</b><br>Ver Beta<small>（1.6）</small><br><small>勉強した時間だけ、フワリンと空へのぼる学習管理アプリ。</small></p></div><div class="act l">${btn('go:guide', '使いかた', 'bulb')}${btn('sheet:news', '新しくなったこと', 'ai')}</div>${WEB ? '' : '<claude-share></claude-share>'}
+    <h2>このアプリについて</h2><div class="about"><img src="img/icon-192.png" alt="StudyFuwariのアイコン" width="192" height="192"><p><b>StudyFuwari</b><br>Ver Beta<small>（1.7）</small><br><small>勉強した時間だけ、フワリンと空へのぼる学習管理アプリ。</small></p></div><div class="act l">${btn('go:guide', '使いかた', 'bulb')}${btn('sheet:news', '新しくなったこと', 'ai')}</div>${WEB ? '' : '<claude-share></claude-share>'}
     <div class="folds">${WEB && !installed() ? fold('inst', 'アプリとして使う', 'ホーム画面に追加する', appHtml()) : ''}${fold('src', '学校の一覧と入試日について', '', `<p class="mut">学校の一覧は、文部科学省「学校コード一覧」（2026年5月1日時点・暫定版）を加工して作成。公立高校の入試日は2027年度のもので、2026年12月に確認しました（福島県と島根県は未確認）。変わることがあるので、募集要項でたしかめてください。</p>`)}</div></div></div>`;
   }
 };
@@ -115,8 +116,8 @@ A.cN = (e, v) => setP({ name: v.trim() }); A.cG = (e, v) => setP({ grade: v }); 
 A.sjc = (e, v) => setP({ subjects: P().subjects.map(s => s.id === e.dataset.id ? { ...s, c: /^#[0-9a-f]{6}$/i.test(v) ? v : s.c } : s) }); A.sjn = (e, v) => { if (v.trim()) setP({ subjects: P().subjects.map(s => s.id === e.dataset.id ? { ...s, name: v.trim() } : s) }); };
 F.sja = (f, o) => { const n = o.n.trim(); if (!n) return; const l = P().subjects, pal = ['#0f8a94', '#b5522b', '#5c6fd6', '#a63fa0', '#6c8a1e']; f.reset(); document.activeElement?.blur(); setP({ subjects: [...l.slice(0, -1), { id: uid(), name: n, c: pal[(l.length - 6 + 50) % 5] }, l.at(-1)] }); };
 A.sjd = (e, id) => { const old = P().subjects; setP({ subjects: old.filter(s => s.id !== id) }); if (T.sj === id && fresh()) { T.sj = P().subjects[0].id; saveT(); } toast('科目を消しました。記録は「その他」として残ります', () => setP({ subjects: old })); };
-A.expo = async () => { V.note.flush?.(); saveFile(`studyfuwari-${today()}.json`, M.pics.size ? await backupBlob() : JSON.stringify(Store.export()), 'バックアップを保存しました'); };
-A.impo = async e => { const f = e.files[0]; if (!f) return; try { const o = JSON.parse(await f.text()), n = Store.import(o), ng = await restorePics(o.img); toast(`${n}件を読みこみました${ng ? `。写真${ng}枚は入りませんでした` : ''}`); } catch (x) { toast(x instanceof SyntaxError ? 'ファイルを読めませんでした' : x.message); } e.value = ''; draw(); };
+A.expo = async () => { V.note.flush?.(); let d; if (!M.pics.size) d = JSON.stringify(Store.export()); else try { d = await waitBox('バックアップを作っているよ', backupBlob); } catch (e) { toast('バックアップを作れませんでした。もう一度ためしてね'); } if (d) saveFile(`studyfuwari-${today()}.json`, d, 'バックアップを保存しました'); };
+A.impo = async e => { const f = e.files[0]; if (!f) return; try { const r = await waitBox('記録をもどしているよ', async set => { const o = JSON.parse(await f.text()), n = Store.import(o); return [n, await restorePics(o.img, set)]; }); if (!r) return; const [n, ng] = r; toast(`${n}件を読みこみました${ng ? `。写真${ng}枚は入りませんでした` : ''}`); } catch (x) { toast(x instanceof SyntaxError ? 'ファイルを読めませんでした' : x.message); } e.value = ''; draw(); };
 SH.wipe = () => ({ title: 'すべて消しますか？', html: `<p>予定・問題集・記録・ノートと写真・スタディーズ・志望校・フワリンの部屋が、すべて消えます。元には戻せません。先にバックアップを書き出しておくと安心です。</p><div class="act">${btn('close', 'やめておく')}${btn('wipe', 'すべて消す', 'trash', 'dng')}</div>` });
 A.wipe = async () => { closeSheet(); if (Store.demo) { demoEnd(); return; } await Store.wipe(); Pic.sweep(); try { localStorage.removeItem(TKEY); localStorage.removeItem(XKEY); localStorage.removeItem(QKEY); } catch (e) { } initTimer(); initExam(); xset = null; qz = null; autoReflow.info = null; tu = null; go('home'); openSheet('hello'); };
 
@@ -156,8 +157,8 @@ function demoStart() {
   put('me', { ...PET0(), own: ['glasses', 'w:sky', 'f:cloud', 'hachi', 'scarf', 'r:desk', 'l:books', 'h:flag', 'f:wood'], wear: { head: 'hachi' }, room: { w: 'w:sky', f: 'f:wood', l: 'l:books', r: 'r:desk', h: 'h:flag' }, spent: 1600 });
   T = T0(); hsay = null; autoReflow.info = null; Amb.sync();
 }
-function demoEnd() { if (!keep) return; COLS.forEach(c => { M[c].clear(); TOMB[c].clear(); keep[c][0].forEach((v, k) => M[c].set(k, v)); keep[c][1].forEach((v, k) => TOMB[c].set(k, v)); }); T = keep.T; X = keep.X; xset = null; qz = null; lr.lv = lr.sj = null; keep = null; Store.demo = false; const pk = Store.parked; Store.parked = null; if (pk) for (const c in pk) Store.merge(c, pk[c]); saveT(); Amb.sync(); hsay = null; nt.id = null; cd.id = null; cs = null; nt.fo = nt.tag = nt.q = ''; prop = null; tu = null; go('home'); if (!P().done) openSheet('hello'); }
-A.demo = () => { closeSheet(); demoStart(); go('home'); }; A.demoEnd = demoEnd;
+function demoEnd() { if (!keep) return; COLS.forEach(c => { M[c].clear(); TOMB[c].clear(); keep[c][0].forEach((v, k) => M[c].set(k, v)); keep[c][1].forEach((v, k) => TOMB[c].set(k, v)); }); T = keep.T; X = keep.X; xset = null; qz = null; lr.lv = lr.sj = null; keep = null; Store.demo = false; Mo.alt = null; const pk = Store.parked; Store.parked = null; if (pk) for (const c in pk) Store.merge(c, pk[c]); saveT(); Amb.sync(); hsay = null; nt.id = null; cd.id = null; cs = null; nt.fo = nt.tag = nt.q = ''; prop = null; tu = null; go('home'); if (!P().done) openSheet('hello'); }
+A.demo = () => { closeSheet(); demoStart(); Mo.alt = null; go('home'); }; A.demoEnd = demoEnd;
 
 // ---- グラフの説明（さわる・乗せる・キーボード） ----
 const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; document.body.append(tip);
@@ -172,6 +173,7 @@ async function boot(st) {
   $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet' && P().done) closeSheet(); });
   Store.onChange(c => { if (c === 'me' && P().done && sheet?.[0] === 'hello' && !tu?.re) closeSheet(); redraw(); });
   const v = location.hash.slice(1); view = V[v] && v !== 'note' ? v : 'home'; draw(); pill(); document.body.classList.add('on');
+  const open = () => { if ($('#boot')) { bootEnd(); draw('^'); } }; if (WEB || P().done || st?.view) open(); else setTimeout(open, 6000);   // この端末がはじめてのときは、ほかの端末の記録をさがすあいだ、起動の画面のまま待つ
   // 向きを変えたとき。幅が変わったときだけ（キーボードが出ただけでは描きなおさない）
   let ww = innerWidth, wt; addEventListener('resize', () => { if (innerWidth === ww) return; ww = innerWidth; clearTimeout(wt); wt = setTimeout(() => { setTablet(); if (!document.activeElement?.matches('#view input, #view textarea, #view select')) redraw(); }, 150); });
   addEventListener('hashchange', () => { const h = location.hash.slice(1); if (V[h] && h !== view) go(h); });
@@ -181,7 +183,7 @@ async function boot(st) {
   AI.init(); const linked = await Promise.race([Store.connect(), new Promise(r => setTimeout(() => r(null), 4000))]);
   // ほかの端末の記録がとどくのを少し待ってから、はじめての画面やふり分けを出す
   const ready = () => linked === false || (Store.synced.me && Store.synced.tasks && Store.synced.days); for (let i = 0; i < 30 && !ready(); i++) await new Promise(r => setTimeout(r, 200));
-  if (!P().done && !Store.demo && !$('#sheet').open) openSheet('hello');
+  open(); if (!P().done && !Store.demo && !$('#sheet').open) openSheet('hello');
   if (P().done && !Store.demo) { autoReflow(); redraw(); if (WEB) navigator.storage?.persist?.().catch(() => { }); }
   let dd = today(); setInterval(() => { if (today() !== dd) { dd = today(); hsay = null; plan.d = dd; if (!Store.demo) autoReflow(); redraw(); } }, 30000);
 }

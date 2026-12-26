@@ -118,10 +118,10 @@ function csNext() {
 }
 // 答えたら、そのカードの次の日を決める。同じ回の中で2度目からは、日にちを変えない
 function csMark(ok) {
-  const c = cq(); if (!c) return; beat(); const d = clone(deck()), x = d.c.find(k => k.i === c.i);
+  const c = cq(); if (!c) return; Mo.fly($('#fc') || $('.cq'), ok ? 1 : -1, cs.fx); cs.fx = 0; beat(); const d = clone(deck()), x = d.c.find(k => k.i === c.i);
   if (!cs.first.has(c.i)) { cs.first.add(c.i); if (!ok) { x.s = 0; x.n = addD(today(), 1); x.x = (x.x || 0) + 1; cs.ng.push(c.i); } else if (!cs.free) { x.s = x.n ? Math.min((x.s || 0) + 1, STEPS.length - 1) : 0; x.n = addD(today(), STEPS[x.s]); } d.u = Math.max(Date.now(), (d.u || 0) + 1); Store.load('decks', d); Store.disk('decks', d); cs.dirty = true; }
   cs.q.shift(); if (ok) cs.done++; else cs.q.splice(Math.min(4, cs.q.length), 0, c.i);
-  csNext(); if (!cs.q.length) csEnd(); draw();
+  csNext(); if (!cs.q.length) { csEnd(); draw('^'); } else draw('+', '.fc,.cq,.ops');
 }
 // 終わったとき・とちゅうでやめたとき：同期と、勉強時間の記録
 function csEnd() {
@@ -146,11 +146,11 @@ V.study = {
   init() {
     const f = $('#fc'); if (!f || !cs.open) return; let x0 = null, dx = 0;      // めくったあとは、横にはらっても答えられる
     f.onpointerdown = e => { x0 = e.clientX; dx = 0; }; f.onpointermove = e => { if (x0 === null) return; dx = e.clientX - x0; if (Math.abs(dx) > 8) { try { f.setPointerCapture(e.pointerId); } catch (x) { } f.style.transform = `translateX(${dx}px) rotate(${dx / 40}deg)`; } };
-    f.onpointerup = f.onpointercancel = e => { if (x0 === null) return; x0 = null; f.style.transform = ''; if (Math.abs(dx) > 8) cs.swipe = Date.now(); if (e.type === 'pointerup' && Math.abs(dx) > 90) csMark(dx > 0); };
+    f.onpointerup = f.onpointercancel = e => { if (x0 === null) return; x0 = null; f.style.transform = ''; if (Math.abs(dx) > 8) cs.swipe = Date.now(); if (e.type === 'pointerup' && Math.abs(dx) > 90) { cs.fx = dx; csMark(dx > 0); } };
   },
   leave() { csEnd(); cs = null; if (canSay) try { speechSynthesis.cancel(); } catch (e) { } }
 };
-A.cflip = () => { if (!cs || Date.now() - (cs.swipe || 0) < 350 || cs.open) return; const c = cq(); cs.open = true; beat(); draw(); if (deck().say && enOf(c) === qa(c)[1]) say(enOf(c)); };
+A.cflip = () => { if (!cs || Date.now() - (cs.swipe || 0) < 350 || cs.open) return; const c = cq(); cs.open = true; beat(); draw(); Mo.flip($('#fc')); if (deck().say && enOf(c) === qa(c)[1]) say(enOf(c)); };
 A.cmark = (e, v) => csMark(v === '1');
 A.cpick = (e, i) => { if (!cs?.op || cs.pick !== null) return; const c = cq(); cs.pick = +i; beat(); draw(); if (deck().say && enOf(c) === qa(c)[1]) say(enOf(c)); };
 A.cnext = () => { if (cs?.pick === null || !cs?.op) return; csMark(cs.op[cs.pick] === qa(cq())[1]); };

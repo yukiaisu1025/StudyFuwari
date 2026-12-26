@@ -24,7 +24,7 @@ function tuNew(re) {
 const tuTm = () => { const d = tu.d; return [d.wd, d.we, ...[...d.off].sort()].join(); };   // 時間の答えを変えたかどうか
 // 質問の順番。学校かテストは、目標にあわせてどちらかだけ
 const tuQs = () => ['name', 'grade', 'aim', tu.d.aim === 'exam' && !targets()[0] ? 'sch' : tu.d.aim === 'test' ? 'test' : '', 'weak', 'time'].filter(Boolean);
-const tuGo = k => { tu.k = k; if (k === 'plan') tuPlan(); openSheet('hello'); };
+const tuGo = (k, m = '+') => { Mo.sh = m; tu.k = k; if (k === 'plan') tuPlan(); openSheet('hello'); };
 const tuOff = d => tu.d.off.includes(d), tuDay = d => tuOff(d) ? 0 : d % 6 ? tu.d.wd : tu.d.we;
 const chips = (a, l, on) => `<div class="tuc">${l.map(([v, t, c]) => `<button type="button" data-a="${a}:${v}" aria-pressed="${on(v)}"${c ? ` style="--c:${esc(c)}"` : ''}>${t}</button>`).join('')}</div>`;
 
@@ -54,7 +54,7 @@ const TU = {
 const tuTd = () => tu.d.td ? `${mdw(tu.d.td)}まで、あと${diffD(today(), tu.d.td)}日` : '日にちがまだなら、このまま進んでOK';
 const tuSum = () => { const w = [0, 1, 2, 3, 4, 5, 6].reduce((a, i) => a + tuDay(i), 0), k = lastMark(w * 10); return `1週間で<b>${hm(w)}</b>、<b>${altTxt(w * 10)}</b>のぼれるよ。${k.m ? `${k.n}より高い！` : ''}`; };
 function tuHits() {
-  const r = $('#tuL'); if (!r) return; const q = fnd.q.trim(); if (!q) { r.innerHTML = ''; return; } if (!SCH) { r.innerHTML = '<li class="mut">学校の一覧を読みこんでいます…</li>'; return; }
+  const r = $('#tuL'); if (!r) return; const q = fnd.q.trim(); if (!q) { r.innerHTML = ''; return; } if (!SCH) { r.innerHTML = skel(3, '学校の一覧を読みこんでいます'); return; }
   fnd.t = tu.d.grade[0] === 'j' ? 'h' : 'u'; fnd.p = ''; const h = hits() || [];
   r.innerHTML = h.slice(0, 20).map(x => `<li><button type="button" data-a="tusc:${SCH.indexOf(x)}"><b>${esc(x.n)}</b><small>${OWN[x.o]}${KIND[x.t]}・${PREF[x.p]}${esc(x.c)}</small></button></li>`).join('') + (h.length > 20 ? `<li class="mut">ほかに${h.length - 20}校あります。ことばをたしてね。</li>` : h.length ? '' : `<li><button type="button" data-a="tusc:own"><b>「${esc(q)}」で入れる</b><small>一覧に見つからないとき</small></button></li>`);
 }
@@ -73,7 +73,7 @@ SH.hello = () => {
 };
 const tuKeep = () => { const n = $('#tuN'); if (n) tu.d.name = n.value.trim(); };
 A.tunext = () => { if (!tu) return; tuKeep(); if (tu.k === 'hi') return tuGo('name'); if (tu.k === 'plan') return tuDone(); const q = tuQs(), i = q.indexOf(tu.k); tuGo(q[i + 1] || 'plan'); };
-A.tuback = () => { if (!tu) return; tuKeep(); const q = tuQs(), i = tu.k === 'plan' ? q.length : q.indexOf(tu.k); tuGo(q[i - 1] || 'hi'); };
+A.tuback = () => { if (!tu) return; tuKeep(); const q = tuQs(), i = tu.k === 'plan' ? q.length : q.indexOf(tu.k); tuGo(q[i - 1] || 'hi', '-'); };
 F.tuname = () => A.tunext();
 A.tug = (e, v) => { tu.d.grade = v; A.tunext(); };
 A.tua = (e, v) => { if (tu.d.aim !== v && !tu.re) tu.d.wd = 0; tu.d.aim = v; if (v !== 'exam') tu.sc = null; A.tunext(); };

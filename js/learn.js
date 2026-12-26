@@ -22,17 +22,26 @@ const rkb = (s, cls = '') => s === null ? `<i class="rk no ${cls}">まだ</i>` :
 // ---- 問題データを読む ----
 const SGL = {
   p: {}, ok: new Set(),
-  one(n) { return this.p[n] ||= new Promise((ok, ng) => { const s = document.createElement('script'); s.src = `js/sg/${n}.js`; s.onload = () => { this.ok.add(n); ok(); }; s.onerror = () => { s.remove(); delete this.p[n]; ng(new Error(n)); }; document.head.append(s); }); },
+  kb: { kit: 147, adv: 90, 'h-en': 177, 'h-ja': 151, 'h-ma': 367, 'h-sc': 256, 'h-so': 242, 'j-en': 222, 'j-ja': 83, 'j-ma': 150, 'j-sc': 324, 'j-so': 377 }, got: {},   // だいたいの大きさ（KB）と、とどいた分。進みぐあいを出すため
+  one(n) {
+    return this.p[n] ||= (async () => {
+      const r = await fetch(`js/sg/${n}.js`); if (!r.ok) throw new Error(n); let t = ''; const rd = r.body?.getReader?.(), dc = new TextDecoder(); this.got[n] = 0;
+      if (rd) for (;;) { const { done, value } = await rd.read(); if (done) break; t += dc.decode(value, { stream: true }); this.got[n] += value.length / 1000; } else t = await r.text();
+      const s = document.createElement('script'); s.textContent = `${t + dc.decode()}\n//# sourceURL=js/sg/${n}.js`; document.head.append(s); s.remove(); this.ok.add(n);
+    })().catch(e => { delete this.p[n]; this.got[n] = 0; throw e; });
+  },
   set: ks => { const r = new Set(ks.map(k => (uOf(k).hi ? 'h-' : 'j-') + uOf(k).sj)); if (ks.some(isAdv)) r.add('adv'); return [...r]; },
   has(ks) { return this.ok.has('kit') && this.set(ks).every(n => this.ok.has(n)); },
-  async need(ks) { await this.one('kit'); for (const n of this.set(ks)) await this.one(n); },
+  async need(ks, set) {
+    const l = ['kit', ...this.set(ks)].filter(n => !this.ok.has(n)), all = l.reduce((a, n) => a + this.kb[n], 0), t = set && setInterval(() => { const g = l.reduce((a, n) => a + Math.min(this.kb[n], this.got[n] || 0), 0); if (g) set(Math.min(.97, g / all)); }, 80);
+    try { for (const n of l) await this.one(n); } finally { clearInterval(t); }
+  },
   // ブラウザ版：電波がなくても使えるように、自分の学年の教科をあとから少しずつ端末に置いておく
   warm() { if (!WEB || this.wm || !navigator.serviceWorker?.controller || navigator.connection?.saveData) return; this.wm = 1; setTimeout(async () => { for (const n of ['kit', ...SJ5.map(([s]) => (isHi() ? 'h-' : 'j-') + s)]) try { if (!this.ok.has(n)) await (await fetch(`js/sg/${n}.js`)).arrayBuffer(); } catch (e) { return; } }, 4000); }
 };
-let lbusy = false;
 async function withSG(ks, f) {
-  if (SGL.has(ks)) return f(); if (lbusy) return; lbusy = true; const w = setTimeout(() => toast('問題を準備しています…'), 350);
-  try { await SGL.need(ks); clearTimeout(w); $('#toast').classList.remove('on'); lbusy = false; f(); } catch (e) { clearTimeout(w); lbusy = false; toast('問題を読みこめませんでした。電波のあるところで、もう一度ためしてね'); }
+  if (SGL.has(ks)) return f(); const sj = [...new Set(ks.map(k => uOf(k).sj))];
+  if (await waitBox(`${sj.length === 1 ? sjN(sj[0]) + 'の' : ''}問題を準備しているよ`, set => SGL.need(ks, set), { ng: '問題を読みこめませんでした。電波のあるところで、もう一度ためしてね' })) f();
 }
 // 文字の大きさや改行のつかない、問題文のかざり（分数・太字・下線・ベクトル）は Study Go と同じものを使う
 const fm = s => SG.fmt(s).replace(/√/g, '<span class="rt">√</span>'), fline = s => SG.plain(s || '').replace(/^ふぁ(\.{3}|…)\s*/, '').replace(/(\.{3}|…)+$/, '。').replace(/。+$/, '。').replace(/([！？])。$/, '$1');
@@ -66,7 +75,8 @@ V.learn = {
     <p class="mut lfoot">B（70点）以上で、その単元はクリア。教科の下の線がのびていきます。</p></section></div>`;
   }
 };
-A.llv = (e, v) => { lr.lv = v; draw(); }; A.lsj = (e, v) => { lr.sj = v; draw(); };
+const LMV = '.ugh,.uls:not(.sug)';
+A.llv = (e, v) => { lr.lv = v; draw(v === 'h' ? '+' : '-', LMV); }; A.lsj = (e, v) => { const m = Mo.dir(SJ5.map(x => x[0]), lr.sj, v); lr.sj = v; draw(m, LMV); };
 A.uopen = (e, id) => { const u = UN.get(id); if (!u) return; closeSheet(); lr.id = id; lr.sj = u.sj; if (u.hi !== (lrLv() === 'h')) lr.lv = u.hi ? 'h' : 'j'; go('unit'); };
 
 // ---- 単元のページ ----
@@ -109,7 +119,7 @@ V.les = {
 };
 // 「・」ではじまる行は、箇条書きにして読みやすくする
 const sldBody = s => { let r = '', li = false; for (const x of String(s).split('\n')) { const b = /^・/.test(x); if (b !== li) r += b ? '<ul>' : '</ul>'; li = b; r += b ? `<li>${fm(x.slice(1))}</li>` : `<p>${fm(x)}</p>`; } return r + (li ? '</ul>' : ''); };
-A.lmv = (e, n) => { const l = SG.LESSONS[lr.id].length, i = lr.i + +n; if (i < 0 || i >= l) return; lsBeat(); lr.i = i; draw(); scrollTo(0, 0); };
+A.lmv = (e, n) => { const l = SG.LESSONS[lr.id].length, i = lr.i + +n; if (i < 0 || i >= l) return; lsBeat(); lr.i = i; draw(+n > 0 ? '+' : '-', '.sld'); scrollTo(0, 0); };
 
 // ---- スタディーズ（問題をとく） ----
 let qz = null;
@@ -229,7 +239,7 @@ A.qans = () => {
   else if (it.m === 'ls') { const v = it.v || [], m = q.qs.findIndex((_, j) => v[j] == null); if (m >= 0) return need(q.qs.length > 1 ? `Question ${m + 1} がまだだよ` : '答えをえらんでね'); it.r = q.qs.map((s, j) => v[j] === s.a); qMark(it, '', it.r.every(Boolean)); }
 };
 const qStep = () => { if (qz.i + 1 < qz.it.length) { qz.i++; qSave(); } else qFin(); };
-A.qnext = () => { if (!qItem()?.done) return; tSave(qItem()); Lsn.stop(); qz.last = Date.now(); qStep(); draw(); scrollTo(0, 0); };
+A.qnext = () => { if (!qItem()?.done) return; tSave(qItem()); Lsn.stop(); qz.last = Date.now(); qStep(); if (qz.fin) { draw('^'); Mo.num($('.qsc b'), 0, qz.sc); } else draw('+', '#view>:not(.hd):not(.qft)'); scrollTo(0, 0); };
 A.qquit = () => { const s = qz?.it.some(x => x.done), b = qz?.log || 0; const k = qz?.key.replace(/^rv:?/, ''); if (!s) { qz.fin = 1; qSave(); qz = null; } uOf(k || '-') ? A.uopen(null, uOf(k).id) : go('review'); if (s) toast(qz.log > b ? `${hm(qz.log - b)}を記録しました。つづきは「勉強」から` : 'つづきは「勉強」から、いつでもできます'); };
 function qFin() {
   qz.fin = 1; const n = qz.it.length, ok = qz.it.filter(x => x.ok).length, hi = qz.it.filter(x => x.hint).length, sc = Math.max(0, Math.round(ok / n * 100 - hi * 1.5)), rv = qz.key.startsWith('rv'), k = qz.key, t = today(); Object.assign(qz, { n, ok, hi, sc });
