@@ -22,26 +22,16 @@ const rkb = (s, cls = '') => s === null ? `<i class="rk no ${cls}">まだ</i>` :
 // ---- 問題データを読む ----
 const SGL = {
   p: {}, ok: new Set(),
-  kb: { kit: 147, adv: 90, 'h-en': 177, 'h-ja': 151, 'h-ma': 367, 'h-sc': 256, 'h-so': 242, 'j-en': 222, 'j-ja': 83, 'j-ma': 150, 'j-sc': 324, 'j-so': 377 }, got: {},   // だいたいの大きさ（KB）と、とどいた分。進みぐあいを出すため
-  one(n) {
-    return this.p[n] ||= (async () => {
-      const r = await fetch(`js/sg/${n}.js`); if (!r.ok) throw new Error(n); let t = ''; const rd = r.body?.getReader?.(), dc = new TextDecoder(); this.got[n] = 0;
-      if (rd) for (;;) { const { done, value } = await rd.read(); if (done) break; t += dc.decode(value, { stream: true }); this.got[n] += value.length / 1000; } else t = await r.text();
-      const s = document.createElement('script'); s.textContent = `${t + dc.decode()}\n//# sourceURL=js/sg/${n}.js`; document.head.append(s); s.remove(); this.ok.add(n);
-    })().catch(e => { delete this.p[n]; this.got[n] = 0; throw e; });
-  },
+  one(n) { return this.p[n] ||= new Promise((ok, ng) => { const s = document.createElement('script'); s.src = `js/sg/${n}.js`; s.onload = () => { this.ok.add(n); ok(); }; s.onerror = () => { s.remove(); delete this.p[n]; ng(new Error(n)); }; document.head.append(s); }); },
   set: ks => { const r = new Set(ks.map(k => (uOf(k).hi ? 'h-' : 'j-') + uOf(k).sj)); if (ks.some(isAdv)) r.add('adv'); return [...r]; },
   has(ks) { return this.ok.has('kit') && this.set(ks).every(n => this.ok.has(n)); },
-  async need(ks, set) {
-    const l = ['kit', ...this.set(ks)].filter(n => !this.ok.has(n)), all = l.reduce((a, n) => a + this.kb[n], 0), t = set && setInterval(() => { const g = l.reduce((a, n) => a + Math.min(this.kb[n], this.got[n] || 0), 0); if (g) set(Math.min(.97, g / all)); }, 80);
-    try { for (const n of l) await this.one(n); } finally { clearInterval(t); }
-  },
+  async need(ks) { await this.one('kit'); for (const n of this.set(ks)) await this.one(n); },
   // ブラウザ版：電波がなくても使えるように、自分の学年の教科をあとから少しずつ端末に置いておく
   warm() { if (!WEB || this.wm || !navigator.serviceWorker?.controller || navigator.connection?.saveData) return; this.wm = 1; setTimeout(async () => { for (const n of ['kit', ...SJ5.map(([s]) => (isHi() ? 'h-' : 'j-') + s)]) try { if (!this.ok.has(n)) await (await fetch(`js/sg/${n}.js`)).arrayBuffer(); } catch (e) { return; } }, 4000); }
 };
 async function withSG(ks, f) {
   if (SGL.has(ks)) return f(); const sj = [...new Set(ks.map(k => uOf(k).sj))];
-  if (await waitBox(`${sj.length === 1 ? sjN(sj[0]) + 'の' : ''}問題を準備しているよ`, set => SGL.need(ks, set), { ng: '問題を読みこめませんでした。電波のあるところで、もう一度ためしてね' })) f();
+  if (await waitBox(`${sj.length === 1 ? sjN(sj[0]) + 'の' : ''}問題を準備しているよ`, () => SGL.need(ks), { ng: '問題を読みこめませんでした。電波のあるところで、もう一度ためしてね' })) f();
 }
 // 文字の大きさや改行のつかない、問題文のかざり（分数・太字・下線・ベクトル）は Study Go と同じものを使う
 const fm = s => SG.fmt(s).replace(/√/g, '<span class="rt">√</span>'), fline = s => SG.plain(s || '').replace(/^ふぁ(\.{3}|…)\s*/, '').replace(/(\.{3}|…)+$/, '。').replace(/。+$/, '。').replace(/([！？])。$/, '$1');

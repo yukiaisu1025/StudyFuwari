@@ -29,7 +29,7 @@ A.phAdd = async e => {
   const fs = [...e.files].filter(f => !f.type || f.type.startsWith('image/')), id = nt.id; e.value = ''; if (!fs.length) { toast('写真をえらんでね'); return; }
   V.note.flush?.(); const n0 = nt.last?.id === id ? nt.last : null; if (!M.notes.get(id) && n0) Store.put('notes', clone(n0), true);     // カメラを使っている間に閉じられたときのため
   let n = 0, bad = 0; const room = PIC_N - picsOf(id).length, l = fs.slice(0, Math.max(0, room));
-  await waitBox(l.length > 1 ? `写真を${l.length}枚、入れているよ` : '写真を入れているよ', async set => { for (const f of l) { try { await addPic(id, f); n++; } catch (x) { bad = x?.name === 'QuotaExceededError' ? 2 : bad || 1; } set((n + (bad ? 1 : 0)) / l.length); } });
+  await waitBox(l.length > 1 ? `写真を${l.length}枚、入れているよ` : '写真を入れているよ', async () => { for (const f of l) { try { await addPic(id, f); n++; } catch (x) { bad = x?.name === 'QuotaExceededError' ? 2 : bad || 1; } } });
   const x = M.notes.get(id); if (x && n) { const y = clone(x); if (!y.title) y.title = md(today()) + 'の写真'; y.ed = Date.now(); Store.put('notes', y, true); }
   if (view === 'note' && nt.id === id) draw(); else redraw();
   toast(bad === 2 ? '端末の空きがたりず、写真を入れられませんでした' : bad ? '読めない写真がありました。別の写真でためしてね' : room < fs.length ? `1つのノートに${PIC_N}枚までです` : `${n}枚入れました。答えの上をなぞって、かくしてみよう`);
@@ -65,13 +65,13 @@ function initPics() {
 }
 // ---- バックアップ：写真の中身もいっしょに入れる ----
 const b64 = b => new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ng(r.error); r.readAsDataURL(b); });
-async function backupBlob(set) {
+async function backupBlob() {
   const o = JSON.stringify(Store.export()), out = [o.slice(0, -1), ',"img":{']; let k = 0;
-  let i = 0; for (const id of M.pics.keys()) { set?.(i++ / M.pics.size); const b = await Pic.blob(id); if (b) out.push(`${k++ ? ',' : ''}${JSON.stringify(id)}:${JSON.stringify(await b64(b))}`); }
+  for (const id of M.pics.keys()) { const b = await Pic.blob(id); if (b) out.push(`${k++ ? ',' : ''}${JSON.stringify(id)}:${JSON.stringify(await b64(b))}`); }
   out.push('}}'); return new Blob(out, { type: 'application/json' });
 }
-async function restorePics(img, set) {
-  let ng = 0, i = 0; const l = Object.entries(img && typeof img === 'object' ? img : {}); for (const [id, u] of l) { set?.(i++ / l.length); const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(u); if (!m || !M.pics.has(id)) continue; try { await Pic.save(id, new Blob([Uint8Array.from(atob(m[2]), c => c.charCodeAt(0))], { type: m[1] })); } catch (e) { ng++; } } return ng;
+async function restorePics(img) {
+  let ng = 0; for (const [id, u] of Object.entries(img && typeof img === 'object' ? img : {})) { const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(u); if (!m || !M.pics.has(id)) continue; try { await Pic.save(id, new Blob([Uint8Array.from(atob(m[2]), c => c.charCodeAt(0))], { type: m[1] })); } catch (e) { ng++; } } return ng;
 }
 // ---- サンプルの写真（プリントの絵をその場で描く。保存しない） ----
 function demoPic(note) {

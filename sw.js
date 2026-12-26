@@ -1,7 +1,7 @@
 // オフラインでも開けるように、アプリのファイルを端末に置いておく。
 // VERSION・FILES・SG は tools/make-sw.mjs が書きかえる（手で直さない）。
 // 問題データ（js/sg/）は大きいので別にして、使ったときに置く。アプリを直しても、問題が同じなら取りなおさない。
-const VERSION = '50b0d92b36';
+const VERSION = '342d50ceae';
 const SG = '4be2ed8baf';
 const FILES = ["./","css/style.css","data/schools.json","img/fuwarin/angry.webp","img/fuwarin/cry.webp","img/fuwarin/fight.webp","img/fuwarin/grin.webp","img/fuwarin/love.webp","img/fuwarin/normal.webp","img/fuwarin/panic.webp","img/fuwarin/question.webp","img/fuwarin/sad.webp","img/fuwarin/shy.webp","img/fuwarin/sleepy.webp","img/fuwarin/smile.webp","img/fuwarin/smug.webp","img/fuwarin/sparkle.webp","img/fuwarin/surprise.webp","img/fuwarin/wink.webp","img/icon-180.png","img/icon-192.png","img/icon-512.png","img/icon-64.png","img/icon-maskable.png","js/acc.js","js/ai.js","js/app.js","js/books.js","js/cards.js","js/exam.js","js/fuwarin.js","js/learn.js","js/motion.js","js/notes.js","js/past.js","js/pics.js","js/plan.js","js/schools.js","js/sg/units.js","js/share.js","js/sound.js","js/store.js","js/teach.js","js/timer.js","js/tut.js","js/ui.js","manifest.webmanifest"];
 // 同じ github.io にあるほかのアプリの保存には、さわらない

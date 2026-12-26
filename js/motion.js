@@ -69,29 +69,26 @@ document.addEventListener('click', e => { const f = e.target.closest?.('.fold>su
 document.addEventListener('touchstart', () => { }, { passive: true });     // iPhone・iPadで、おした見た目（:active）を出すため
 
 // ---- 読みこみ中 ----
-const LTIP = ['おぼえたいことは、見るだけより、思い出すほうが残りやすいよ。', 'ねる前に見なおしたことは、朝まで残りやすいよ。', '声に出してみると、目で読むだけよりおぼえやすいよ。', 'わからない問題は、少し考えたら解説を見てもだいじょうぶ。', 'まちがえた問題は、のびしろ。明日もう一度出てくるよ。', 'つかれたら、立って背のびを1回。それだけでも切りかわるよ。', '机の上を1か所だけ片づけると、始めやすくなるよ。'];
-let ltip = Math.floor(Math.random() * LTIP.length), wb = null;
-const lbar = '<div class="lbar" role="progressbar" aria-label="読みこみの進みぐあい" aria-valuemin="0" aria-valuemax="100"><s></s></div>';
+// 読みこみ中のしるし：8つの点が、順に光ってまわる
+const spin = (t = '', id = '') => `<span class="spn"${t ? ' role="status"' : ' aria-hidden="true"'}>${t ? `<span class="vh"${id ? ` id="${id}"` : ''}>${esc(t)}</span>` : ''}<svg viewBox="-23 -23 46 46" aria-hidden="true">${[.3, .4, .5, .6, .7, .8, .9, 1].map((o, i) => { const a = (i + 1) * Math.PI / 4; return `<circle r="4" cx="${(18.4 * Math.sin(a)).toFixed(2)}" cy="${(-18.4 * Math.cos(a)).toFixed(2)}" opacity="${o}"/>`; }).join('')}</svg></span>`;
+let wb = null;
 const ldBox = () => { let d = $('#ld'); if (!d) { d = document.createElement('dialog'); d.id = 'ld'; d.setAttribute('aria-labelledby', 'ldT'); document.body.append(d); d.addEventListener('cancel', e => { if (!wb?.stop) e.preventDefault(); }); d.addEventListener('close', () => { if (wb?.on && !d.open) wb.gone(); }); } return d; };
-// 時間のかかる仕事を待つ。すぐ終われば何も出さず、0.25秒をこえたら、フワリンと進みぐあいを出す。
-// work(set) の set(0〜1) で棒がのびる。ng（失敗の文）があれば「もう一度」を出し、なければ失敗をそのまま返す。やめたら null
+// 時間のかかる仕事を待つ。すぐ終われば何も出さず、0.25秒をこえたら、まわる点を出す（長いときは「やめる」も出る）。
+// ng（失敗の文）があれば「もう一度」を出し、なければ失敗をそのまま返す。やめたら null
 function waitBox(title, work, { ng = '', stop = !!ng } = {}) {
   if (wb) return Promise.resolve(null);
   return new Promise((ok, no) => {
-    const me = wb = { stop }; let since = 0, p = -1, t = 0;
-    const set = x => { if (wb !== me) return; p = Math.max(p, Math.min(1, x)); const b = $('#ld .lbar'); if (!b) return; b.classList.toggle('ind', p < 0); if (p >= 0) { $('s', b).style.width = p * 100 + '%'; b.setAttribute('aria-valuenow', Math.round(p * 100)); } };
+    const me = wb = { stop }; let since = 0, t = 0;
     const end = f => { if (wb !== me) return; wb = null; clearTimeout(t); const d = $('#ld'); if (d?.open) d.close(); f(); };
     const show = bad => {
       if (wb !== me) return; const d = ldBox();
-      d.innerHTML = `<div class="ldf">${fuwa(bad ? 'sad' : 'normal', bad ? '' : 'fl')}</div><h2 id="ldT">${esc(bad ? ng : title)}</h2>${bad ? '' : `${lbar}<p class="mut">${LTIP[ltip++ % LTIP.length]}</p>`}${bad || stop ? `<div class="act c">${btn('ldx', 'やめる', '', bad ? '' : 'gh')}${bad ? btn('ldre', 'もう一度', 'undo', 'pri') : ''}</div>` : ''}`;
-      me.on = 1; if (!d.open) { d.showModal(); since = Date.now(); } if (!bad) set(p);
+      d.innerHTML = bad ? `<div class="ldc">${fuwa('sad')}<h2 id="ldT">${esc(ng)}</h2><div class="act c">${btn('ldx', 'やめる')}${btn('ldre', 'もう一度', 'undo', 'pri')}</div></div>` : spin(title, 'ldT') + (stop ? btn('ldx', 'やめる', '', 'gh') : '');
+      me.on = 1; if (!d.open) { d.showModal(); since = Date.now(); }
     };
-    const run = again => { p = -1; if (!again) t = setTimeout(show, 250); Promise.resolve().then(() => work(set)).then(v => { if (wb !== me) return; clearTimeout(t); if (!since) return end(() => ok(v ?? true)); set(1); setTimeout(() => end(() => ok(v ?? true)), Math.max(200, 600 - (Date.now() - since))); }, e => { if (wb !== me) return; clearTimeout(t); if (ng) show(true); else end(() => no(e)); }); };
-    me.gone = () => end(() => ok(null)); me.re = () => { p = -1; show(); since = Date.now(); run(1); }; run();
+    const run = again => { if (!again) t = setTimeout(show, 250); Promise.resolve().then(work).then(v => { if (wb !== me) return; clearTimeout(t); if (!since) return end(() => ok(v ?? true)); setTimeout(() => end(() => ok(v ?? true)), Math.max(0, 450 - (Date.now() - since))); }, e => { if (wb !== me) return; clearTimeout(t); if (ng) show(true); else end(() => no(e)); }); };
+    me.gone = () => end(() => ok(null)); me.re = () => { show(); since = Date.now(); run(1); }; run();
   });
 }
 A.ldx = () => wb?.gone(); A.ldre = () => wb?.re();
-// 一覧が来るまでの、うすい形
-const skel = (n, t) => `<li class="skn" role="status"><span class="vh">${t}</span>${'<i></i>'.repeat(n)}</li>`;
-// 起動の画面を、すっと消す
-const bootEnd = () => { const b = $('#boot'); if (!b || b.classList.contains('out')) return; $('s', b).style.width = '100%'; b.classList.add('out'); setTimeout(() => b.remove(), Mo.calm ? 0 : 480); };
+// 文字の形（Webフォント）は、とどいてから当てる。待っているあいだに画面を止めない
+{ const f = $('link[media=print]'), on = () => { f.media = 'all'; }; if (f) f.sheet ? on() : f.addEventListener('load', on); }

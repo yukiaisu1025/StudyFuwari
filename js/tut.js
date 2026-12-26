@@ -54,7 +54,7 @@ const TU = {
 const tuTd = () => tu.d.td ? `${mdw(tu.d.td)}まで、あと${diffD(today(), tu.d.td)}日` : '日にちがまだなら、このまま進んでOK';
 const tuSum = () => { const w = [0, 1, 2, 3, 4, 5, 6].reduce((a, i) => a + tuDay(i), 0), k = lastMark(w * 10); return `1週間で<b>${hm(w)}</b>、<b>${altTxt(w * 10)}</b>のぼれるよ。${k.m ? `${k.n}より高い！` : ''}`; };
 function tuHits() {
-  const r = $('#tuL'); if (!r) return; const q = fnd.q.trim(); if (!q) { r.innerHTML = ''; return; } if (!SCH) { r.innerHTML = skel(3, '学校の一覧を読みこんでいます'); return; }
+  const r = $('#tuL'); if (!r) return; const q = fnd.q.trim(); if (!q) { r.innerHTML = ''; return; } if (!SCH) { r.innerHTML = `<li class="ldl">${spin('学校の一覧を読みこんでいます')}</li>`; return; }
   fnd.t = tu.d.grade[0] === 'j' ? 'h' : 'u'; fnd.p = ''; const h = hits() || [];
   r.innerHTML = h.slice(0, 20).map(x => `<li><button type="button" data-a="tusc:${SCH.indexOf(x)}"><b>${esc(x.n)}</b><small>${OWN[x.o]}${KIND[x.t]}・${PREF[x.p]}${esc(x.c)}</small></button></li>`).join('') + (h.length > 20 ? `<li class="mut">ほかに${h.length - 20}校あります。ことばをたしてね。</li>` : h.length ? '' : `<li><button type="button" data-a="tusc:own"><b>「${esc(q)}」で入れる</b><small>一覧に見つからないとき</small></button></li>`);
 }

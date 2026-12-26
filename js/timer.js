@@ -1,9 +1,18 @@
 // ===== タイマー（ポモドーロ・ストップウォッチ） =====
-// 時刻から計算するので、画面を閉じたり裏にまわしたりしてもずれない。
-const TKEY = 'study-fuwari-timer';
-const T0 = () => ({ mode: 'pomo', phase: 'focus', run: false, start: 0, acc: 0, began: 0, len: P().pomo[0] * 6e4, sj: P().subjects[0].id, task: '', round: 0 });
-let T = null, tick = 0, tsay = null, lock = null, actx = null;
-const saveT = () => { try { localStorage.setItem(TKEY, JSON.stringify(T)); } catch (e) { } };
+// 時刻から計算するので、裏にまわしてもずれない。ポモドーロは、とじても進む。
+// ストップウォッチは、タブをとじたら止まる（ほかのアプリを見ているあいだや、画面を消しているあいだは動く）。
+// とじる合図（pagehide）がとどかない端末もあるので、動いていた時刻を SKEY に残しておき、次にひらいたとき、そこで止まったことにする。
+const TKEY = 'study-fuwari-timer', SKEY = 'study-fuwari-seen';
+const T0 = () => ({ mode: 'pomo', phase: 'focus', run: false, start: 0, acc: 0, began: 0, len: P().pomo[0] * 6e4, sj: P().subjects[0].id, task: '', round: 0, off: 0 });       // off：タブをとじて止まった時刻
+let T = null, sAt = 0, sLock = null, tick = 0, tsay = null, lock = null, actx = null;
+const swOn = () => T.run && T.mode === 'sw';
+const seen = () => { if (swOn()) try { sAt = Date.now(); localStorage.setItem(SKEY, sAt); } catch (e) { } };
+// 動かしているあいだだけ鍵を持つ。同じアプリをほかのタブでひらいたとき、動かしているタブがまだあるとわかる
+const swHold = () => { if (!swOn()) { sLock?.(); sLock = null; } else if (!sLock && navigator.locks) { const p = new Promise(r => { sLock = r; }); navigator.locks.request('fuwari-sw', { mode: 'shared' }, () => p).catch(() => { }); } };
+const swElse = () => Promise.race([(async () => { try { return (await navigator.locks.query()).held.some(l => l.name === 'fuwari-sw'); } catch (e) { return false; } })(), new Promise(r => setTimeout(() => r(false), 400))]);
+const offSay = () => ['wink', 'タブをとじたから、止めておいたよ。つづきからできるよ。'];
+const swStop = at => { T.acc += Math.max(0, at - T.start); T.run = false; T.off = at; saveT(); };
+const saveT = () => { try { localStorage.setItem(TKEY, JSON.stringify(T)); } catch (e) { } seen(); swHold(); };
 const elapsed = (now = Date.now()) => T.acc + (T.run ? Math.max(0, now - T.start) : 0);
 const lenOf = ph => P().pomo[{ focus: 0, break: 1, long: 2 }[ph]] * 6e4;
 const fresh = () => !T.run && !T.acc;
@@ -26,14 +35,18 @@ function finish(at, live) {      // いまの区切りが終わった
 }
 function onTick() {
   if (!T.run) return;
-  if (T.mode === 'pomo') { const e = elapsed(); if (e >= T.len) { const end = T.start + (T.len - T.acc); finish(end, Date.now() - end < 5000); return; } }
+  if (T.mode === 'pomo') { const e = elapsed(); if (e >= T.len) { const end = T.start + (T.len - T.acc); finish(end, Date.now() - end < 5000); return; } } else if (Date.now() - sAt > 4000) seen();
   paint();
 }
-function initTimer() {
+async function initTimer(re) {        // re：アプリの更新で、ひらきなおしたとき
   try { T = { ...T0(), ...JSON.parse(localStorage.getItem(TKEY) || '{}') }; } catch (e) { T = T0(); }
   if (fresh() && T.mode === 'pomo') T.len = lenOf(T.phase);
+  if (swOn()) { let s = 0; try { s = +localStorage.getItem(SKEY) || 0; } catch (e) { } if (s >= T.start && !await swElse()) swStop(s); else saveT(); }
+  if (T.off && Date.now() - T.off < 15000 && (re || performance.getEntriesByType?.('navigation')[0]?.type === 'reload')) { T.run = true; T.start = T.off; T.off = 0; tsay = null; saveT(); }     // ひらきなおし（再読みこみ）は、とじたことにしない
+  if (T.off) tsay = offSay();
   clearInterval(tick); tick = setInterval(() => { onTick(); exTick(); }, 250); Amb.sync();
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { onTick(); exTick(); if (T.run || X?.run) wake(true); } });
+  addEventListener('pagehide', () => { if (swOn()) swStop(Date.now()); }); addEventListener('pageshow', e => { if (e.persisted && T.off) { tsay = offSay(); Amb.sync(); redraw(); pill(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) seen(); else { onTick(); exTick(); if (T.run || X?.run) wake(true); } });
 }
 const digits = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return [...(h ? h + ':' : '') + pad(m) + ':' + pad(s % 60)].map(c => c === ':' ? '<i>:</i>' : `<b>${c}</b>`).join(''); };
 const shown = () => T.mode === 'pomo' ? digits(T.len - elapsed()) : digits(Math.floor(elapsed() / 1000) * 1000);
@@ -53,11 +66,11 @@ V.timer = {
   html() {
     const pomo = T.mode === 'pomo', foc = !pomo || T.phase === 'focus', idle = fresh(), st = foc ? (T.run ? 'focus' : idle ? 'ready' : 'pause') : 'break';
     if (!tsay || idle && st === 'ready' && tsay.k !== 'ready') { tsay = tline(st); tsay.k = st; }
-    const td = [...books().filter(b => 'b:' + b.id === T.task || quota(b) && !bHit(b)).map(b => ({ id: 'b:' + b.id, sj: b.sj, title: b.name })), ...tasks().filter(t => !t.done && (t.date === today() || t.id === T.task))], p = P().pomo, d = day(today()), pre = [[25, 5, 15], [50, 10, 20], [15, 3, 10]], cus = !pre.some(x => x.join() === p.join());
+    const td = [...books().filter(b => 'b:' + b.id === T.task || quota(b) && !bHit(b)).map(b => ({ id: 'b:' + b.id, sj: b.sj, title: b.name })), ...tasks().filter(t => !t.done && (t.date === today() || t.id === T.task))], p = P().pomo, d = day(today()), pre = [[25, 5, 15], [50, 10, 20], [15, 3, 10]], cus = !pre.some(x => x.join() === p.join()), gone = !T.run && T.off ? Math.floor((Date.now() - T.off) / 6e4) : 0;
     return `${subs('timer')}<section class="tsc ${foc ? '' : 'brk'}${T.run ? ' run' : ''}" id="tsc" style="--p:${prog()}">${scene(altitude() + (foc ? elapsed() / 6e3 : 0), foc ? new Date().getHours() : 17)}
       <div class="tin"><div class="tmode">${idle ? seg('tmode', T.mode, [['pomo', 'ポモドーロ'], ['sw', 'ストップウォッチ']]) : `<span class="tph">${foc ? esc(subj(T.sj).name) : T.phase === 'long' ? '長めの休けい' : '休けい'}</span>`}</div>
       <div id="dig" class="dig" role="timer" aria-label="${pomo ? 'のこり時間' : '経過時間'}">${shown()}</div>
-      <div class="tct">${idle ? btn('trun', foc ? 'はじめる' : '休けいする', 'play', 'big') : T.run ? btn('tpause', '一時停止', 'pause', 'big') : btn('trun', 'つづける', 'play', 'big')}${idle ? (foc ? '' : btn('tskip', '休けいをとばす', 'right', 'gh')) : pomo && !foc ? btn('tskip', 'とばす', 'right', 'gh') : btn('tstop', pomo ? 'ここまでにする' : '終わって記録', 'stop', 'gh')}</div></div>
+      <div class="tct">${idle ? btn('trun', foc ? 'はじめる' : '休けいする', 'play', 'big') : T.run ? btn('tpause', '一時停止', 'pause', 'big') : btn('trun', 'つづける', 'play', 'big')}${idle ? (foc ? '' : btn('tskip', '休けいをとばす', 'right', 'gh')) : pomo && !foc ? btn('tskip', 'とばす', 'right', 'gh') : btn('tstop', pomo ? 'ここまでにする' : '終わって記録', 'stop', 'gh')}</div>${gone >= 1 && gone <= 180 ? `<button type="button" class="lk tbk" data-a="tback">とじていた${hm(gone)}も入れて、つづける</button>` : ''}</div>
       <div class="climb"><span class="gain" id="gain">${gainTxt()}</span>${fuwa(st === 'break' ? 'sleepy' : tsay[0])}</div>
       <p class="tsay" data-a="tsay">${esc(tsay[1])}</p></section>
     <div class="body">${pomo ? `<div class="dots" aria-label="今日のポモドーロ">${[0, 1, 2, 3].map(i => `<span class="${i < (T.phase === 'long' ? 4 : T.round % 4) ? 'on' : ''}">${hana()}</span>`).join('')}<small>4回で長めの休けい</small></div>` : ''}
@@ -69,11 +82,13 @@ V.timer = {
 };
 const logList = d => `<ul class="logs">${[...day(d).s].sort((a, b) => a.at - b.at).map(x => { const s = new Date(x.at), t = jobOf(x.t); return `<li style="--c:${esc(subj(x.sj).c)}"><button type="button" data-a="sheet:log|${d}|${x.id}"><time>${pad(s.getHours())}:${pad(s.getMinutes())}</time><span>${esc(subj(x.sj).name)}${t ? `<small>${esc(t.title)}</small>` : ''}</span><b>${x.sec < 60 ? x.sec + '秒' : hm(x.sec / 60)}</b></button></li>`; }).join('')}</ul>`;
 A.tmode = (e, v) => { T = { ...T0(), sj: T.sj, task: T.task, mode: v }; tsay = null; saveT(); draw(); };
-A.trun = () => { if (X?.run) { toast('本番タイマーが動いています。先に終わらせてね'); go('exam'); return; } const n = Date.now(); if (P().sound) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) { } } T.run = true; T.start = n; if (!T.began) T.began = n; tsay = tline(T.mode === 'sw' || T.phase === 'focus' ? 'focus' : 'break'); saveT(); wake(true); Amb.sync(); draw(); };
+A.trun = () => { if (X?.run) { toast('本番タイマーが動いています。先に終わらせてね'); go('exam'); return; } const n = Date.now(); if (P().sound) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) { } } T.run = true; T.start = n; T.off = 0; if (!T.began) T.began = n; tsay = tline(T.mode === 'sw' || T.phase === 'focus' ? 'focus' : 'break'); saveT(); wake(true); Amb.sync(); draw(); };
 A.tpause = () => { T.acc = elapsed(); T.run = false; tsay = tline('pause'); saveT(); wake(false); Amb.sync(); draw(); };
+// とじていた時間も入れて、つづける（まちがえてとじたとき・端末が勝手にとじたとき）
+A.tback = () => { if (!T.off || X?.run) return; T.run = true; T.start = T.off; T.off = 0; tsay = tline('focus'); saveT(); wake(true); Amb.sync(); draw(); };
 A.tskip = () => { T = { ...T, phase: 'focus', len: lenOf('focus'), acc: 0, run: false, began: 0 }; tsay = null; saveT(); wake(false); Amb.sync(); draw(); };
 A.tstop = () => {
-  const ms = elapsed(), sec = Math.floor(ms / 1000), at = T.began, sj = T.sj, tk = T.task; T = { ...T, phase: 'focus', len: lenOf('focus'), acc: 0, run: false, began: 0 }; saveT(); wake(false); Amb.sync();
+  const ms = elapsed(), sec = Math.floor(ms / 1000), at = T.began, sj = T.sj, tk = T.task; T = { ...T, phase: 'focus', len: lenOf('focus'), acc: 0, run: false, began: 0, off: 0 }; saveT(); wake(false); Amb.sync();
   if (sec < 60) { toast('1分より短いので、記録しませんでした'); tsay = null; draw(); return; }
   addLog(sj, sec, at, T.mode === 'sw' ? 's' : 'p', tk); tsay = tline('done'); draw(); toast(`${subj(sj).name}を${hm(sec / 60)}、記録しました`);
   const x = day(ymd(new Date(at))).s.at(-1), jb = jobOf(tk); if (sec > 3 * 3600) openSheet('log', `${ymd(new Date(at))}|${x.id}|long`); else if (jb?.b && !bFin(jb.b)) openSheet('book', jb.b.id);     // 問題集なら、どこまで進んだかを聞く

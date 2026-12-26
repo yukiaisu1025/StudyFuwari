@@ -25,23 +25,8 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<!-- 起動の画面：部品がとどくたびに、棒がのびる。用意ができたら js/motion.js の bootEnd が消す -->
-<div id="boot" role="status"><svg class="b1" viewBox="-80 -50 158 74" aria-hidden="true"><path d="M-62 22a21 21 0 0 1 4-41 30 30 0 0 1 54-17 25 25 0 0 1 45 12 24 24 0 0 1 19 46z"/></svg><svg class="b2" viewBox="-80 -50 158 74" aria-hidden="true"><path d="M-62 22a21 21 0 0 1 4-41 30 30 0 0 1 54-17 25 25 0 0 1 45 12 24 24 0 0 1 19 46z"/></svg><svg class="b3" viewBox="-80 -50 158 74" aria-hidden="true"><path d="M-62 22a21 21 0 0 1 4-41 30 30 0 0 1 54-17 25 25 0 0 1 45 12 24 24 0 0 1 19 46z"/></svg>
-  <span class="bfw"><img src="img/fuwarin/normal.webp" alt="" width="320" height="320"></span><b>StudyFuwari</b>
-  <div class="lbar"><s></s></div><p>フワリンを呼んでいます…</p><button type="button" class="btn" hidden>もう一度ひらく</button></div>
-<script>
-(() => {
-  const b = document.getElementById('boot'), s = b.querySelector('s'), p = b.querySelector('p'), r = b.querySelector('button'), h = new Date().getHours(), all = 22; let n = 0;
-  b.className = h >= 5 && h < 16 ? '' : h >= 16 && h < 19 ? 'pm' : 'nt';
-  const say = t => { p.textContent = t; r.hidden = false; };
-  document.addEventListener('load', e => { if (e.target.tagName === 'SCRIPT') s.style.width = Math.min(92, ++n / all * 92) + '%'; }, true);
-  document.addEventListener('error', e => { if (e.target.tagName === 'SCRIPT') say('うまく読みこめませんでした。電波のあるところで、もう一度ひらいてね。'); }, true);
-  setTimeout(() => b.isConnected && r.hidden && say('時間がかかっています。もう少し待つか、もう一度ひらいてみてね。'), 12000);
-  r.onclick = () => location.reload();
-  // 文字の形（Webフォント）は、とどいてから当てる。待っているあいだに画面を止めない
-  const f = document.querySelector('link[media=print]'), on = () => { f.media = 'all'; }; f.sheet ? on() : f.addEventListener('load', on);
-})();
-</script>
+<!-- 部品がとどかなかったときだけ、知らせる -->
+<script>document.addEventListener('error', e => { if (e.target.tagName === 'SCRIPT' && !document.body.classList.contains('on')) document.getElementById('view').innerHTML = '<p class="boot">うまく読みこめませんでした。電波のあるところで、もう一度ひらいてね。</p>'; }, true);</script>
 <nav class="tabs" aria-label="メニュー">
   <a class="logo" href="#home" data-a="go:home"><img src="img/icon-192.png" alt="" width="192" height="192"><b>StudyFuwari</b></a>
   <button type="button" data-a="tab:home"><svg class="ic" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5H14V15h-4v5.5H5.5A1.5 1.5 0 0 1 4 19z"/></svg><span>ホーム</span></button>

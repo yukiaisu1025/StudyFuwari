@@ -35,7 +35,7 @@ const countdown = () => { const p = P(), e = nextExam(), s = nextTest(); if (s &
 const homeBooks = () => { const f = plan.f; plan.f = ''; const r = bookRows(today()); plan.f = f; return r; };
 // 新しくなったことの案内（1つの版につき1回だけホームに出す）
 const NEWS = '1.7';
-SH.news = () => { if (!Store.demo && P().nw !== NEWS) setP({ nw: NEWS }); return { title: '新しくなったこと', html: `<ul class="nws">${[['play', 'なめらかな動き', '画面のきりかえ、計画の日送り、カードめくりが、なめらかに動くようになりました。問題や学校の一覧を待つあいだは、進みぐあいが見えます。動きが気になるときは、「画面の動きをひかえめにする」をえらべます。', 'go:config', '設定へ'], ['chat', 'フワリンの質問', '学年や目標、にがてな科目、使える時間を教えると、問題のおすすめと予定、ホームのカウントダウンが、きみ向けになります。続けて、画面の案内も見られます。', 'tustart', '質問に答える'], ['review', 'フワリンに教える', 'まちがえた問題の復習が、かわりました。フワリンが、前のきみと同じまちがいをしてきます。○か×をつけて、正しい答えを教えてね。残したコツは、次にまよったとき、ヒントになって返ってきます。', 'go:review', '「勉強」の「復習」から'], ['home', '画面の整理', '下のメニューを5つにしました。ノートと暗記カードは「勉強」、勉強の記録は「タイマー」、模試と過去問は「志望校」の、上のきりかえにあります。復習は1か所にまとめました。', 'go:guide', '使いかたを見る'], ['edit', 'スタディーズ', '中学と高校の5教科、172の単元の問題がとけます。ヒントと解説つきで、点数はSからEで出ます。図でわかる解説「アンダースタンド」もあります。', 'go:learn', '下の「勉強」から']].map(([i, t, d, a, w]) => `<li>${ic(i)}<div><b>${t}</b><p>${d}</p><button type="button" class="lk" data-a="${a}">${w}</button></div></li>`).join('')}</ul>` }; };
+SH.news = () => { if (!Store.demo && P().nw !== NEWS) setP({ nw: NEWS }); return { title: '新しくなったこと', html: `<ul class="nws">${[['play', 'なめらかな動き', '画面のきりかえ、計画の日送り、カードめくりが、なめらかに動くようになりました。ストップウォッチは、タブをとじると止まります。動きが気になるときは、「画面の動きをひかえめにする」をえらべます。', 'go:config', '設定へ'], ['chat', 'フワリンの質問', '学年や目標、にがてな科目、使える時間を教えると、問題のおすすめと予定、ホームのカウントダウンが、きみ向けになります。続けて、画面の案内も見られます。', 'tustart', '質問に答える'], ['review', 'フワリンに教える', 'まちがえた問題の復習が、かわりました。フワリンが、前のきみと同じまちがいをしてきます。○か×をつけて、正しい答えを教えてね。残したコツは、次にまよったとき、ヒントになって返ってきます。', 'go:review', '「勉強」の「復習」から'], ['home', '画面の整理', '下のメニューを5つにしました。ノートと暗記カードは「勉強」、勉強の記録は「タイマー」、模試と過去問は「志望校」の、上のきりかえにあります。復習は1か所にまとめました。', 'go:guide', '使いかたを見る'], ['edit', 'スタディーズ', '中学と高校の5教科、172の単元の問題がとけます。ヒントと解説つきで、点数はSからEで出ます。図でわかる解説「アンダースタンド」もあります。', 'go:learn', '下の「勉強」から']].map(([i, t, d, a, w]) => `<li>${ic(i)}<div><b>${t}</b><p>${d}</p><button type="button" class="lk" data-a="${a}">${w}</button></div></li>`).join('')}</ul>` }; };
 A.newsX = () => setP({ nw: NEWS });
 A.hsay = () => { hsay = talk(); draw(); };
 SH.reinfo = () => ({ title: 'ふり分けた予定', html: `<p>大切なものから順に、1日の上限をこえない日へ入れました。</p>${moveList(autoReflow.info.mv.filter(m => M.tasks.has(m.id)))}<p class="mut">自動のふり分けは、設定で止められます。</p>` });
@@ -117,7 +117,7 @@ A.sjc = (e, v) => setP({ subjects: P().subjects.map(s => s.id === e.dataset.id ?
 F.sja = (f, o) => { const n = o.n.trim(); if (!n) return; const l = P().subjects, pal = ['#0f8a94', '#b5522b', '#5c6fd6', '#a63fa0', '#6c8a1e']; f.reset(); document.activeElement?.blur(); setP({ subjects: [...l.slice(0, -1), { id: uid(), name: n, c: pal[(l.length - 6 + 50) % 5] }, l.at(-1)] }); };
 A.sjd = (e, id) => { const old = P().subjects; setP({ subjects: old.filter(s => s.id !== id) }); if (T.sj === id && fresh()) { T.sj = P().subjects[0].id; saveT(); } toast('科目を消しました。記録は「その他」として残ります', () => setP({ subjects: old })); };
 A.expo = async () => { V.note.flush?.(); let d; if (!M.pics.size) d = JSON.stringify(Store.export()); else try { d = await waitBox('バックアップを作っているよ', backupBlob); } catch (e) { toast('バックアップを作れませんでした。もう一度ためしてね'); } if (d) saveFile(`studyfuwari-${today()}.json`, d, 'バックアップを保存しました'); };
-A.impo = async e => { const f = e.files[0]; if (!f) return; try { const r = await waitBox('記録をもどしているよ', async set => { const o = JSON.parse(await f.text()), n = Store.import(o); return [n, await restorePics(o.img, set)]; }); if (!r) return; const [n, ng] = r; toast(`${n}件を読みこみました${ng ? `。写真${ng}枚は入りませんでした` : ''}`); } catch (x) { toast(x instanceof SyntaxError ? 'ファイルを読めませんでした' : x.message); } e.value = ''; draw(); };
+A.impo = async e => { const f = e.files[0]; if (!f) return; try { const r = await waitBox('記録をもどしているよ', async () => { const o = JSON.parse(await f.text()), n = Store.import(o); return [n, await restorePics(o.img)]; }); if (!r) return; const [n, ng] = r; toast(`${n}件を読みこみました${ng ? `。写真${ng}枚は入りませんでした` : ''}`); } catch (x) { toast(x instanceof SyntaxError ? 'ファイルを読めませんでした' : x.message); } e.value = ''; draw(); };
 SH.wipe = () => ({ title: 'すべて消しますか？', html: `<p>予定・問題集・記録・ノートと写真・スタディーズ・志望校・フワリンの部屋が、すべて消えます。元には戻せません。先にバックアップを書き出しておくと安心です。</p><div class="act">${btn('close', 'やめておく')}${btn('wipe', 'すべて消す', 'trash', 'dng')}</div>` });
 A.wipe = async () => { closeSheet(); if (Store.demo) { demoEnd(); return; } await Store.wipe(); Pic.sweep(); try { localStorage.removeItem(TKEY); localStorage.removeItem(XKEY); localStorage.removeItem(QKEY); } catch (e) { } initTimer(); initExam(); xset = null; qz = null; autoReflow.info = null; tu = null; go('home'); openSheet('hello'); };
 
@@ -168,12 +168,11 @@ document.addEventListener('pointerover', showTip); document.addEventListener('fo
 // ---- 起動 ----
 async function boot(st) {
   const toastEl = $('#toast');
-  await Store.open(); initTimer(); initExam(); Pic.sweep();
+  await Store.open(); await initTimer(!!st); initExam(); Pic.sweep();
   $('#sheet').addEventListener('close', () => { if ($('#sheet').open) return; sheet = null; if (P().done) tu = null; document.body.append(toastEl); if (!P().done && !Store.demo) setTimeout(() => { if (!P().done && !Store.demo && !$('#sheet').open) openSheet('hello'); }, 0); });
   $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet' && P().done) closeSheet(); });
   Store.onChange(c => { if (c === 'me' && P().done && sheet?.[0] === 'hello' && !tu?.re) closeSheet(); redraw(); });
   const v = location.hash.slice(1); view = V[v] && v !== 'note' ? v : 'home'; draw(); pill(); document.body.classList.add('on');
-  const open = () => { if ($('#boot')) { bootEnd(); draw('^'); } }; if (WEB || P().done || st?.view) open(); else setTimeout(open, 6000);   // この端末がはじめてのときは、ほかの端末の記録をさがすあいだ、起動の画面のまま待つ
   // 向きを変えたとき。幅が変わったときだけ（キーボードが出ただけでは描きなおさない）
   let ww = innerWidth, wt; addEventListener('resize', () => { if (innerWidth === ww) return; ww = innerWidth; clearTimeout(wt); wt = setTimeout(() => { setTablet(); if (!document.activeElement?.matches('#view input, #view textarea, #view select')) redraw(); }, 150); });
   addEventListener('hashchange', () => { const h = location.hash.slice(1); if (V[h] && h !== view) go(h); });
@@ -183,7 +182,7 @@ async function boot(st) {
   AI.init(); const linked = await Promise.race([Store.connect(), new Promise(r => setTimeout(() => r(null), 4000))]);
   // ほかの端末の記録がとどくのを少し待ってから、はじめての画面やふり分けを出す
   const ready = () => linked === false || (Store.synced.me && Store.synced.tasks && Store.synced.days); for (let i = 0; i < 30 && !ready(); i++) await new Promise(r => setTimeout(r, 200));
-  open(); if (!P().done && !Store.demo && !$('#sheet').open) openSheet('hello');
+  if (!P().done && !Store.demo && !$('#sheet').open) openSheet('hello');
   if (P().done && !Store.demo) { autoReflow(); redraw(); if (WEB) navigator.storage?.persist?.().catch(() => { }); }
   let dd = today(); setInterval(() => { if (today() !== dd) { dd = today(); hsay = null; plan.d = dd; if (!Store.demo) autoReflow(); redraw(); } }, 30000);
 }
