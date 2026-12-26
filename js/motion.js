@@ -68,6 +68,23 @@ const Mo = {
 document.addEventListener('click', e => { const f = e.target.closest?.('.fold>summary')?.parentElement; if (f && !f.open && !Mo.calm) requestAnimationFrame(() => f.open && Mo.run(f.lastElementChild, [{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], 260)); });
 document.addEventListener('touchstart', () => { }, { passive: true });     // iPhone・iPadで、おした見た目（:active）を出すため
 
+// ---- フワリンのマウスカーソル ----
+// パソコンのカーソルは css（:root.fwcur）。iPadは丸いカーソルの形を変えられないので、マウスをつないで動かしているあいだだけ、横をフワリンがついていく
+const Cur = {
+  e: null, d: null, t: 0,
+  hide() { if (Cur.e) Cur.e.hidden = true; },
+  move(e) {
+    if (e.pointerType !== 'mouse' || !document.documentElement.hasAttribute('data-tablet') || /Android/.test(navigator.userAgent) || P().cur === false) return Cur.hide();
+    let c = Cur.e; if (!c) { c = Cur.e = document.createElement('div'); c.id = 'cur'; c.hidden = true; c.setAttribute('popover', 'manual'); c.setAttribute('aria-hidden', 'true'); c.innerHTML = ['grin', 'smile'].map(f => `<img src="img/fuwarin/${f}.webp" alt="">`).join(''); document.body.append(c); }
+    const d = e.target.closest?.('dialog') || null; c.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; c.classList.toggle('on', !!e.target.closest?.('button:not(:disabled),a,label,summary,select,[data-a]'));
+    if (c.hidden || d !== Cur.d) { c.hidden = false; Cur.d = d; try { if (c.matches(':popover-open')) c.hidePopover(); c.showPopover(); } catch (x) { } }   // ひらいているシートより手前に出す
+    clearTimeout(Cur.t); Cur.t = setTimeout(Cur.hide, 2500);
+  }
+};
+document.addEventListener('pointermove', Cur.move, { passive: true });
+document.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') Cur.hide(); }, { passive: true, capture: true });
+document.documentElement.addEventListener('pointerleave', Cur.hide);
+
 // ---- 読みこみ中 ----
 // 読みこみ中のしるし：8つの点が、順に光ってまわる
 const spin = (t = '', id = '') => `<span class="spn"${t ? ' role="status"' : ' aria-hidden="true"'}>${t ? `<span class="vh"${id ? ` id="${id}"` : ''}>${esc(t)}</span>` : ''}<svg viewBox="-23 -23 46 46" aria-hidden="true">${[.3, .4, .5, .6, .7, .8, .9, 1].map((o, i) => { const a = (i + 1) * Math.PI / 4; return `<circle r="4" cx="${(18.4 * Math.sin(a)).toFixed(2)}" cy="${(-18.4 * Math.cos(a)).toFixed(2)}" opacity="${o}"/>`; }).join('')}</svg></span>`;
