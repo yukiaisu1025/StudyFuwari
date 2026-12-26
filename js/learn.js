@@ -22,8 +22,8 @@ const rkb = (s, cls = '') => s === null ? `<i class="rk no ${cls}">まだ</i>` :
 // ---- 問題データを読む ----
 const SGL = {
   p: {}, ok: new Set(),
-  one(n) { return this.p[n] ||= new Promise((ok, ng) => { const s = document.createElement('script'); s.src = `js/sg/${n}.js`; s.onload = () => { this.ok.add(n); ok(); }; s.onerror = () => { s.remove(); delete this.p[n]; ng(new Error(n)); }; document.head.append(s); }); },
-  set: ks => { const r = new Set(ks.map(k => (uOf(k).hi ? 'h-' : 'j-') + uOf(k).sj)); if (ks.some(isAdv)) r.add('adv'); return [...r]; },
+  one(n) { return this.p[n] ||= new Promise((ok, ng) => { const s = document.createElement('script'); s.src = n === 'figs' ? 'js/figs.js' : `js/sg/${n}.js`; s.onload = () => { this.ok.add(n); ok(); }; s.onerror = () => { s.remove(); delete this.p[n]; ng(new Error(n)); }; document.head.append(s); }); },
+  set: ks => { const r = new Set(ks.map(k => (uOf(k).hi ? 'h-' : 'j-') + uOf(k).sj)); if (ks.some(isAdv)) r.add('adv'); if (ks.some(k => uOf(k).sj === 'ma')) r.add('figs'); return [...r]; },
   has(ks) { return this.ok.has('kit') && this.set(ks).every(n => this.ok.has(n)); },
   async need(ks) { await this.one('kit'); for (const n of this.set(ks)) await this.one(n); },
   // ブラウザ版：電波がなくても使えるように、自分の学年の教科をあとから少しずつ端末に置いておく
@@ -174,6 +174,8 @@ function qArea(it, q) {
 }
 // 数学の記号のキー（キーボードに出にくいもの）。答えに出てくる文字があれば、それも足す
 function keysHtml(q) { const v = [...new Set((SG.plain(q.a).match(/[a-z]/g) || []).filter(c => 'xyabnmpikt'.includes(c)))].slice(0, 3), more = ['<', '>', '³', 'π', '≦', '≧', '°', ':'].filter(c => String(q.a).includes(c)), k = [...(v.length ? v : ['x', 'y']), '−', '+', '/', '=', '²', '√', '±', '(', ')', ',', ...more]; return `<div class="kys" role="group" aria-label="記号">${k.map(c => `<button type="button" data-a="qkey:${esc(c)}">${esc(c)}</button>`).join('')}<button type="button" class="w" data-a="qkey:BS">1字消す</button></div><p class="mut kyt">分数は 3/4、2乗は x²、ルートは √2 のように書いてね。</p>`; }
+// ヒントの図（js/figs.js）。もともと図のない図形の問題だけ
+const hFig = q => { const s = typeof hintFig === 'function' ? hintFig(q) : ''; return s && `<figure class="fig hfg">${s}<figcaption>図は、だいたいの形です。</figcaption></figure>`; };
 const figFill = (it, q) => `<div class="fig"><div class="fwr${q.fig.t === 'map' ? '' : ' sm'}">${SG.fig.render(q.fig)}${SG.fig.spots(q.fig).map(p => { const j = q.blanks.findIndex(b => b.k === p.k); return `<label class="fsp ${it.done ? it.r[j] ? 'ok' : 'ng' : ''}" style="left:${p.x.toFixed(2)}%;top:${p.y.toFixed(2)}%"><b>${esc(p.k)}</b><input class="fbx" data-k="${esc(p.k)}" data-q="fi" value="${esc(it.v?.[p.k] || '')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-label="（${esc(p.k)}）の答え"${it.done ? ' disabled' : ''}></label>`; }).join('')}</div></div>`;
 const OKT = [['sparkle', '正解！'], ['grin', 'すごい！'], ['smile', 'その調子！'], ['wink', 'ばっちり！']], NGT = [['sad', 'おしい！'], ['fight', 'だいじょうぶ！'], ['shy', 'ドンマイ！']];
 function qBack(it, q) {
@@ -182,22 +184,22 @@ function qBack(it, q) {
   else if (it.m === 'ls') b = `<ul class="flr">${q.qs.map((s, j) => `<li class="${it.r[j] ? 'ok' : 'ng'}">${ic(it.r[j] ? 'check' : 'x')}<span>${s.ask ? `<small>${esc(s.ask)}</small>` : ''}<b>${esc(SG.listen.chName(s, s.a))}</b>${it.r[j] ? '' : `<small>きみの答え：${esc(SG.listen.chName(s, it.v[j]))}</small>`}${s.exp ? `<span class="ex">${fm(s.exp)}</span>` : ''}</span></li>`).join('')}</ul><details class="scr"><summary>放送文を見る</summary>${scriptHtml(q)}</details>`;
   else if (it.m === 'es') { const g = it.g || (it.g = SG.essay.grade(q, it.u)); b = `<p>正確さ<b class="big">${g.acc}%</b><small>（80%以上で、条件もぜんぶできたら正解）</small></p><ul class="flr">${g.conds.map(c => `<li class="${c.ok ? 'ok' : 'ng'}">${ic(c.ok ? 'check' : 'x')}<span>${esc(c.label)}<small>${esc(c.detail)}</small></span></li>`).join('')}</ul>${g.issues.length ? `<p class="mt"><b>直したいところ</b></p><ul class="iss">${g.issues.map(x => `<li>${x.s ? `<b>${esc(x.s)}</b>` : ''}${esc(x.m)}</li>`).join('')}</ul>` : ''}<p class="mt"><b>書き方の例</b></p><p class="psg en">${fm(q.a)}</p>`; }
   else if (!it.ok) b = `<p>正しい答え<b class="big">${fm(withU(q, q.a))}</b></p>${it.m !== 'ch' && it.u && it.u !== it.fw ? `<p class="mut">きみの答え：${esc(it.u)}</p>` : ''}`;
-  return `<section class="fb ${it.ok ? 'ok' : 'ng'}" role="status"><h2>${it.ok ? hana() : ''}${t}</h2>${h?.[1] ? `<p class="tme">${h[1]}</p>` : ''}${b}${old ? `<p class="mut">${esc(old)}</p>` : ''}${q.exp && it.m !== 'ls' ? `<div class="ex">${fm(q.exp)}</div>` : ''}${it.ok ? '' : `<div class="act l">${it.m === 'ls' ? '' : btn('sheet:why', 'AIにくわしく聞く', 'ai')}</div><p class="mut">${canFw(q) ? '明日、フワリンが同じところでまちがえます。「復習」で教えてあげてね。' : 'この問題は、明日もう一度出します。'}</p>`}</section>`;
+  return `<section class="fb ${it.ok ? 'ok' : 'ng'}" role="status"><h2>${it.ok ? hana() : ''}${t}</h2>${h?.[1] ? `<p class="tme">${h[1]}</p>` : ''}${b}${old ? `<p class="mut">${esc(old)}</p>` : ''}${it.ok || it.hint ? '' : hFig(q)}${q.exp && it.m !== 'ls' ? `<div class="ex">${fm(q.exp)}</div>` : ''}${it.ok ? '' : `<div class="act l">${it.m === 'ls' ? '' : btn('sheet:why', 'AIにくわしく聞く', 'ai')}</div><p class="mut">${canFw(q) ? '明日、フワリンが同じところでまちがえます。「復習」で教えてあげてね。' : 'この問題は、明日もう一度出します。'}</p>`}</section>`;
 }
 V.quiz = {
   tab: 'learn', still: () => true,
   html() {
     if (!qz || (!qz.fin && !SGL.has([...new Set(qz.it.map(x => qsp(x.id)[0]))]))) { setTimeout(() => go('learn')); return ''; }
     if (qz.fin) return qEnd();
-    const it = qItem(), q = qOf(it), k = qsp(it.id)[0], u = uOf(k), n = qz.it.length, tw = tWait(it);
+    const it = qItem(), q = qOf(it), k = qsp(it.id)[0], u = uOf(k), n = qz.it.length, tw = tWait(it), hf = hFig(q), hb = it.hint && !it.done && !it.j ? bubble('question', hintT(it, q), 'sm') : '';
     return `<header class="hd">${ibtn('qquit', 'やめる', 'x')}<div class="cpr"><i><s style="width:${(qz.i + (it.done ? 1 : 0)) / n * 100}%"></s></i><b>${qz.i + 1}／${n}</b></div></header>
     <p class="gk qmt">${chip(u.sj)}<span>${esc(q.tag || u.name)}</span>${tw ? '<span>丸つけ</span>' : (q.tag || '').includes(MN[it.m]) || it.fg ? '' : `<span>${MN[it.m]}</span>`}${it.rv ? '<span class="rd">復習</span>' : ''}</p>
-    <section class="qc${it.done ? it.ok ? ' ok' : ' ng' : ''}">${q.passage ? `<div class="psg${enT(q) ? ' en' : ''}" tabindex="0">${fm(q.passage)}</div>` : ''}<div class="qt">${fm(q.fig ? q.q.replace(/右の(?=図|表|グラフ|地図)/g, '下の') : q.q)}</div>${it.m === 'fi' && q.fig ? figFill(it, q) : q.fig ? `<div class="fig">${SG.fig.render(q.fig)}</div>` : ''}</section>
-    ${tPaper(it, q)}
+    <section class="qc${it.done ? it.ok ? ' ok' : ' ng' : ''}">${q.passage ? `<div class="psg${enT(q) ? ' en' : ''}" tabindex="0">${fm(q.passage)}</div>` : ''}<div class="qt">${fm(q.fig ? q.q.replace(/右の(?=図|表|グラフ|地図)/g, '下の') : q.q)}</div>${it.m === 'fi' && q.fig ? figFill(it, q) : q.fig ? `<div class="fig">${SG.fig.render(q.fig)}</div>` : ''}${it.hint ? hf : ''}</section>
+    ${hf && hb}${tPaper(it, q)}
     ${tw || (it.done && it.fw && (it.fg || it.u === it.fw)) ? '' : qArea(it, q)}
-    ${it.hint && !it.done && !it.j ? bubble('question', hintT(it, q), 'sm') : ''}
+    ${hf ? '' : hb}
     ${it.done ? qBack(it, q) + tTip(it) : ''}
-    <div class="qft${tw ? ' tw' : ''}">${tw ? tFoot() : it.done ? btn('qnext', qz.i + 1 >= n ? '結果を見る' : 'つぎの問題', 'right', 'pri big') : `${btn('qhint', 'ヒント', 'bulb', it.hint ? 'off' : '')}${it.m === 'ch' ? btn('qskip', 'わからない', '') : btn('qans', it.m === 'es' ? '採点する' : '答える', 'check', 'pri big')}`}</div>`;
+    <div class="qft${tw ? ' tw' : ''}">${tw ? tFoot() : it.done ? btn('qnext', qz.i + 1 >= n ? '結果を見る' : 'つぎの問題', 'right', 'pri big') : `${btn('qhint', hf ? '図のヒント' : 'ヒント', 'bulb', it.hint ? 'off' : '')}${it.m === 'ch' ? btn('qskip', 'わからない', '') : btn('qans', it.m === 'es' ? '採点する' : '答える', 'check', 'pri big')}`}</div>`;
   },
   init(m) {
     const it = qItem(); if (!it || qz.fin) return; let tz; m.onchange = e => { if (e.target.id === 'tcT') tSave(it); }; const f = m.querySelector('#qA') || m.querySelector('.fbx'); if (f && !it.done && matchMedia('(hover:hover) and (pointer:fine)').matches) f.focus({ preventScroll: true });
@@ -217,7 +219,7 @@ function qMark(it, u, ok) {
 }
 A.qpick = (e, i) => { const it = qItem(), c = it?.o?.[i]; if (it && it.m === 'ch' && !it.done && !tWait(it) && c !== it.fw) qMark(it, c, c === String(qOf(it).a)); };
 A.qskip = () => { const it = qItem(); if (it && !it.done) qMark(it, '', false); };
-A.qhint = () => { const it = qItem(); if (!it || it.done || it.hint) return; it.hint = 1; qSave(); draw(); $$('#view .say').at(-1)?.scrollIntoView({ block: 'nearest' }); };
+A.qhint = () => { const it = qItem(); if (!it || it.done || it.hint) return; it.hint = 1; qSave(); draw(); [$$('#view .say').at(-1), $('#view .hfg')].forEach(e => e?.scrollIntoView({ block: 'nearest' })); };
 A.qput = (e, k) => { const it = qItem(); if (!it || it.done) return; it.p.push(+k); draw(); }; A.qun = (e, k) => { const it = qItem(); if (!it || it.done) return; it.p.splice(+k, 1); draw(); };
 A.qkey = (e, c) => { const v = $('#qA'); if (!v) return; let s = v.selectionStart ?? v.value.length, t = v.selectionEnd ?? s; if (c === 'BS') { if (s === t && s) s--; c = ''; } v.value = v.value.slice(0, s) + c + v.value.slice(t); qItem().u = v.value; if (document.activeElement === v || matchMedia('(pointer:fine)').matches) v.focus({ preventScroll: true }); v.setSelectionRange(s + c.length, s + c.length); };
 A.qans = () => {

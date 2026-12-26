@@ -13,7 +13,11 @@ mkdirSync(out, { recursive: true });
 const FIX = {
   figures: [['rays[m.pos[0]]', "rays[m.pos[0] === 'u' ? 'u' : 'd']"]],                                   // 平行線の図：線の下側の角の印が、線の上に重なっていた（l は「下」なのに「左」と読んでいた）
   maps: [['pl = 86, Hd', 'pl = Math.max(86, 14 + Math.max(...it.map(x => x[0].length)) * 10.5), Hd']],                       // 横の棒グラフ：長い名前（再生可能エネルギー）が、左で切れていた
-  'data/math': [["（${xv === gv ? '' : '一直線は 180° も使うよ'}）", "${xv === gv ? '' : '（一直線は 180° も使うよ）'}"]]   // 解説のおわりの、空のかっこ
+  'data/math': [["（${xv === gv ? '' : '一直線は 180° も使うよ'}）", "${xv === gv ? '' : '（一直線は 180° も使うよ）'}"]],   // 解説のおわりの、空のかっこ
+  'data/adv-math': [
+    ['const a = R.int(20, 40) * 2; const x = (180 - a) / 2', 'const a0 = R.int(20, 40) * 2, a = a0 < 60 ? a0 : a0 - 26; const x = (180 - a) / 2'],   // ∠A が 60° 以上だと、点 D が辺 AC の上にとれない（答えがマイナスになっていた）
+    ['bc = R.int(4, 12); if (ab === ac) return null;', 'bc = Math.max(Math.abs(ab - ac) + 1, Math.min(ab + ac - 1, R.int(4, 12))); if (ab === ac) return null;']   // 3辺の長さが、三角形にならないことがあった
+  ]
 };
 const fix = (f, s) => (FIX[f] || []).reduce((s, [a, b]) => { if (s.split(a).length !== 2) throw new Error(`直すところが見つかりません：${f} ${a}`); return s.replace(a, () => b); }, s);
 const rd = f => fix(f, readFileSync(join(src, 'js', f + '.js'), 'utf8')).replace(/^(\s*)SG\.(\w+Gen) = ([A-Za-z]\w*);$/gm, '$1SG.$2 = Object.assign(SG.$2 || {}, $3);');
