@@ -1,14 +1,15 @@
 // オフラインでも開けるように、アプリのファイルを端末に置いておく。
-// VERSION・FILES・SG は tools/make-sw.mjs が書きかえる（手で直さない）。
-// 問題データ（js/sg/）は大きいので別にして、使ったときに置く。アプリを直しても、問題が同じなら取りなおさない。
-const VERSION = '1fc6552c2b';
+// VERSION・FILES・SG・BGM は tools/make-sw.mjs が書きかえる（手で直さない）。
+// 問題データ（js/sg/）とBGMは大きいので別にして、使ったときに置く。アプリを直しても、中身が同じなら取りなおさない。
+const VERSION = '0b7196928e';
 const SG = 'c2dcdde453';
-const FILES = ["./","css/style.css","data/schools.json","img/cur-on.png","img/cur-on2.png","img/cur.png","img/cur2.png","img/fuwarin/angry.webp","img/fuwarin/cry.webp","img/fuwarin/fight.webp","img/fuwarin/grin.webp","img/fuwarin/love.webp","img/fuwarin/normal.webp","img/fuwarin/panic.webp","img/fuwarin/question.webp","img/fuwarin/sad.webp","img/fuwarin/shy.webp","img/fuwarin/sleepy.webp","img/fuwarin/smile.webp","img/fuwarin/smug.webp","img/fuwarin/sparkle.webp","img/fuwarin/surprise.webp","img/fuwarin/wink.webp","img/icon-180.png","img/icon-192.png","img/icon-512.png","img/icon-64.png","img/icon-maskable.png","js/acc.js","js/ai.js","js/app.js","js/books.js","js/cards.js","js/exam.js","js/figs.js","js/fuwarin.js","js/learn.js","js/motion.js","js/notes.js","js/past.js","js/pics.js","js/plan.js","js/schools.js","js/sg/units.js","js/share.js","js/sound.js","js/store.js","js/teach.js","js/timer.js","js/tut.js","js/ui.js","manifest.webmanifest"];
+const BGM = '4789078fb4';
+const FILES = ["./","css/style.css","data/schools.json","img/cur-on.png","img/cur-on2.png","img/cur.png","img/cur2.png","img/fuwarin/angry.webp","img/fuwarin/cry.webp","img/fuwarin/fight.webp","img/fuwarin/grin.webp","img/fuwarin/love.webp","img/fuwarin/normal.webp","img/fuwarin/panic.webp","img/fuwarin/question.webp","img/fuwarin/sad.webp","img/fuwarin/shy.webp","img/fuwarin/sleepy.webp","img/fuwarin/smile.webp","img/fuwarin/smug.webp","img/fuwarin/sparkle.webp","img/fuwarin/surprise.webp","img/fuwarin/wink.webp","img/icon-180.png","img/icon-192.png","img/icon-512.png","img/icon-64.png","img/icon-maskable.png","js/acc.js","js/ai.js","js/app.js","js/books.js","js/cards.js","js/exam.js","js/figs.js","js/fuwarin.js","js/learn.js","js/motion.js","js/notes.js","js/past.js","js/pics.js","js/plan.js","js/schools.js","js/sg/units.js","js/share.js","js/sound.js","js/stage.js","js/store.js","js/teach.js","js/timer.js","js/tut.js","js/ui.js","manifest.webmanifest","media/change.mp3","media/glass.mp3","media/loading.mp4","media/loading.webp","media/tap.mp3"];
 // 同じ github.io にあるほかのアプリの保存には、さわらない
-const PRE = 'studyfuwari-', APP = PRE + 'app-' + VERSION, FONT = PRE + 'font', DATA = PRE + 'sg-' + SG;
+const PRE = 'studyfuwari-', APP = PRE + 'app-' + VERSION, FONT = PRE + 'font', DATA = PRE + 'sg-' + SG, MUSIC = PRE + 'bgm-' + BGM;
 
 self.addEventListener('install', e => e.waitUntil(caches.open(APP).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(PRE) && ![APP, FONT, DATA].includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(PRE) && ![APP, FONT, DATA, MUSIC].includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url); if (r.method !== 'GET') return;
   if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') {
@@ -16,8 +17,9 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (u.origin !== location.origin || !u.href.startsWith(self.registration.scope)) return;
-  if (u.pathname.includes('/js/sg/') && !u.pathname.endsWith('/units.js')) {
-    e.respondWith(caches.open(DATA).then(async c => { const hit = await c.match(u.href); if (hit) return hit; const x = await fetch(new Request(u.href, { cache: 'reload' })); if (x.ok) e.waitUntil(c.put(u.href, x.clone())); return x; }));
+  const mu = u.pathname.endsWith('/media/bgm.mp3');
+  if (mu || u.pathname.includes('/js/sg/') && !u.pathname.endsWith('/units.js')) {
+    e.respondWith(caches.open(mu ? MUSIC : DATA).then(async c => { const hit = await c.match(u.href); if (hit) return hit; const x = await fetch(new Request(u.href, { cache: 'reload' })); if (x.ok) e.waitUntil(c.put(u.href, x.clone())); return x; }));
     return;
   }
   e.respondWith(caches.open(APP).then(async c => (await c.match(r.mode === 'navigate' ? './' : r, { ignoreSearch: true })) || fetch(r)));

@@ -143,7 +143,7 @@ const tasks = () => [...M.tasks.values()];
 const notes = () => [...M.notes.values()];
 const mocks = () => [...M.mocks.values()].sort((a, b) => a.date < b.date ? -1 : 1);
 const bonus = (d, key, on) => { const x = clone(day(d)); x.b = (x.b || []).filter(k => k !== key); if (on) x.b.push(key); Store.put('days', x); };
-const addLog = (sj, sec, at, k, t) => { const d = ymd(new Date(at)), x = clone(day(d)); x.s.push({ id: uid(), sj, sec: Math.round(sec), at, k, ...(t ? { t } : {}) }); Store.put('days', x); };
+const addLog = (sj, sec, at, k, t) => { const d = ymd(new Date(at)), x = clone(day(d)), al = altitude(); x.s.push({ id: uid(), sj, sec: Math.round(sec), at, k, ...(t ? { t } : {}) }); Store.put('days', x); Arr.pass(al); };
 
 // 高度とポイントは記録から計算する（どの端末で開いても同じになる）
 const totalMin = () => { let s = 0; for (const d of M.days.values()) s += d.s.reduce((a, x) => a + x.sec, 0); return Math.floor(s / 60); };

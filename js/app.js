@@ -34,8 +34,8 @@ A.f3x = () => setP({ f3: 1 });
 const countdown = () => { const p = P(), e = nextExam(), s = nextTest(); if (s && (p.aim === 'test' || !e)) return { a: 'sheet:test', t: s.l, d: s.d, s: `${mdw(s.date)}から` }; if (e) return { a: 'go:school', t: e.n.replace(/^.{2,3}[都道府県]立/, '').replace('高等学校', '高校'), d: e.d, s: `${e.l}・${md(e.date)}` }; return p.aim === 'test' ? { a: 'sheet:test', no: 'テストの日' } : { a: 'go:school', no: '志望校' }; };
 const homeBooks = () => { const f = plan.f; plan.f = ''; const r = bookRows(today()); plan.f = f; return r; };
 // 新しくなったことの案内（1つの版につき1回だけホームに出す）
-const NEWS = '1.9';
-SH.news = () => { if (!Store.demo && P().nw !== NEWS) setP({ nw: NEWS }); return { title: '新しくなったこと', html: `<ul class="nws">${[['hand', 'フワリンのマウスカーソル', 'パソコンのマウスカーソルが、フワリンになりました。おせるところでは、にっこり笑います。「設定」で、ふつうのカーソルにもどせます。', 'go:config', '設定へ'], ['bulb', '図のヒント', '図のない図形やグラフの問題も、「図のヒント」をおすと図が出ます。求めるものは「？」、考えるときの助けになる線は青です。', 'go:learn', '数学の問題へ'], ['play', 'なめらかな動き', '画面のきりかえ、計画の日送り、カードめくりが、なめらかに動くようになりました。ストップウォッチは、タブをとじると止まります。動きが気になるときは、「画面の動きをひかえめにする」をえらべます。', 'go:config', '設定へ'], ['chat', 'フワリンの質問', '学年や目標、にがてな科目、使える時間を教えると、問題のおすすめと予定、ホームのカウントダウンが、きみ向けになります。続けて、画面の案内も見られます。', 'tustart', '質問に答える'], ['review', 'フワリンに教える', 'まちがえた問題の復習が、かわりました。フワリンが、前のきみと同じまちがいをしてきます。○か×をつけて、正しい答えを教えてね。残したコツは、次にまよったとき、ヒントになって返ってきます。', 'go:review', '「勉強」の「復習」から']].map(([i, t, d, a, w]) => `<li>${ic(i)}<div><b>${t}</b><p>${d}</p><button type="button" class="lk" data-a="${a}">${w}</button></div></li>`).join('')}</ul>` }; };
+const NEWS = '2.0.0';
+SH.news = () => { if (!Store.demo && P().nw !== NEWS) setP({ nw: NEWS }); return { title: '新しくなったこと', html: `<ul class="nws">${[['cloud', 'タイトル画面とゲストログイン', 'ひらくと、タイトル画面から始まるようになりました。登録なしの「ゲストログイン」で、すぐに使えます。次からは「つづきから」です。', 'totitle', 'タイトルを見る'], ['hanger', 'フワリンの着がえ', '品をえらんで「着替える」をおすと、買うかどうかをきいてから、着がえが始まります。新しいすがたのおひろめもあります。', 'go:room', 'フワリンの部屋へ'], ['flag', '到着のカットイン', '東京タワーや東京スカイツリーなど、目じるしの高さまでのぼると、空がガラスのように割れて、新しい場所に到着します。着いた場所は、部屋の「のぼってきた空」で何度でも見られます。', 'go:room', '「のぼってきた空」へ'], ['sound', 'BGMとタップ音', 'BGMと、ボタンをおしたときの音がつきました。集中しているあいだは、BGMが止まります。「集中できる音」で「カフェ」をえらぶと、勉強中も流せます。', 'go:config', '音の設定へ'], ['play', '新しいロード画面', '着がえや、時間のかかる読みこみのときに、フワリンのロード画面が出ます。', 'go:learn', '問題へ']].map(([i, t, d, a, w]) => `<li>${ic(i)}<div><b>${t}</b><p>${d}</p><button type="button" class="lk" data-a="${a}">${w}</button></div></li>`).join('')}</ul>` }; };
 A.newsX = () => setP({ nw: NEWS });
 A.hsay = () => { hsay = talk(); draw(); };
 SH.reinfo = () => ({ title: 'ふり分けた予定', html: `<p>大切なものから順に、1日の上限をこえない日へ入れました。</p>${moveList(autoReflow.info.mv.filter(m => M.tasks.has(m.id)))}<p class="mut">自動のふり分けは、設定で止められます。</p>` });
@@ -43,7 +43,7 @@ A.reundo = () => { autoReflow.info.undo(); autoReflow.info = null; draw(); toast
 
 // ---- 使いかた：どこで、なにができるか ----
 const GUIDE = [
-  ['home', 'ホーム', '今日やることが、ここにそろう', [['go:room', 'フワリンの部屋', '勉強でたまるポイントで、着せかえと部屋づくり'], ['go:ai', 'フワリンの作戦会議', '記録からのアドバイス。AIにも相談できる'], ['go:config', '設定', '目標・科目・バックアップ']]],
+  ['home', 'ホーム', '今日やることが、ここにそろう', [['go:room', 'フワリンの部屋', '着せかえと部屋づくり。のぼってきた空も見られる'], ['go:ai', 'フワリンの作戦会議', '記録からのアドバイス。AIにも相談できる'], ['go:config', '設定', '目標・科目・音・バックアップ']]],
   ['cal', '計画', 'いつ、なにをやるか', [['go:plan', '予定', '終わらなかった分は、自動で次の日へ'], ['go:books', '問題集', 'ワークを入れると、1日に進むページ数を計算']]],
   ['book', '勉強', 'といて、おぼえて、復習する', [['go:learn', '問題', '中学と高校の5教科。ヒントと解説つき'], ['go:cards', 'カード', '単語や年号を、めくっておぼえる'], ['go:notes', 'ノート', '文字・手書き・写真。答えをかくして、とき直せる'], ['go:review', '復習', 'まちがえた問題は、フワリンに教えて復習']]],
   ['timer', 'タイマー', '勉強した時間をはかる', [['go:timer', 'タイマー', '集中と休けいをくり返す。1分で10mのぼる'], ['go:exam', '本番タイマー', '過去問を、大問ごとの時間をはかりながらとく'], ['go:stats', '記録', 'グラフ、続いた日数、見せられるカード画像']]],
@@ -77,23 +77,26 @@ V.stats = {
 A.stp = (e, v) => { const m = Mo.dir(['w', 'm', 'q'], stt.r, v); stt.r = v; draw(m, '.nums,.two>div:first-child'); }; A.stday = (e, d) => { const m = d >= (stt.d || today()) ? '+' : '-'; stt.d = d; draw(m, '.dnv~.logs,.dnv~.mut'); };
 
 // ---- フワリンの部屋 ----
-const rm = { k: 'head', msg: null };
+const rm = { k: 'head', msg: null, s: '' };           // k：見ている場所、s：えらんだ品
 V.room = {
   tab: 'home',
   html() {
-    const pt = Pet(), po = points(), al = altitude(), l = ITEMS.filter(i => i.k === rm.k), own = i => i.p === 0 || pt.own.includes(i.id), on = i => i.k.length > 1 ? pt.wear[i.k] === i.id : pt.room[i.k] === i.id;
+    const pt = Pet(), po = points(), al = altitude(), l = ITEMS.filter(i => i.k === rm.k), own = itOwn, on = itOn, se = l.find(i => i.id === rm.s);
     return `<header class="hd">${ibtn('go:home', 'ホームへ', 'left')}<h1>フワリンの部屋</h1><b class="pt">${hana('mini')}${po.toLocaleString()}<small>pt</small></b></header>
     <div class="two rmv"><div class="rs"><div class="room">${roomSvg(pt.room)}<button type="button" data-a="rmsay" aria-label="フワリンに話しかける">${fuwa(rm.msg?.f || 'smile')}</button><p>${esc(rm.msg?.t || 'ここがぼくの部屋。きみが勉強したぶんだけ、にぎやかになるんだ。')}</p></div><p class="mut">勉強1分で1ポイント。やることの完了と復習は、1つ5ポイント。</p></div>
-    <div><div class="fos kt">${Object.entries(KN).map(([k, n]) => `<button type="button" data-a="rk:${k}" aria-pressed="${rm.k === k}">${n}</button>`).join('')}</div><div class="its">${l.map(i => { const o = own(i), lk = i.alt && al < i.alt; return `<button type="button" class="it${on(i) ? ' on' : ''}${o ? ' own' : ''}" data-a="item:${i.id}" aria-pressed="${on(i)}"${!o && lk ? ' aria-disabled="true"' : ''}><span class="${i.k.length > 1 ? 'w' : 'r'}">${i.k.length > 1 && i.k !== 'back' ? `<img src="${face('smile')}" alt="" width="320" height="320">` : ''}${itemSvg(i)}</span><b>${i.name}</b><small>${on(i) ? '使っているよ' : o ? 'もっている' : lk ? `高度${altTxt(i.alt)}で登場` : `${i.p}ポイント`}</small></button>`; }).join('')}</div></div></div>
-    <h2>のぼってきた空</h2><p class="mut">勉強1分で10m。いまの高度は<b>${altTxt(al)}</b>です。</p><ol class="lad">${[...MARKS].reverse().map(m => `<li class="${al >= m.m ? 'on' : ''}${nextMark(al) === m ? ' nx' : ''}"><b>${altTxt(m.m)}</b><span>${m.n}</span><small>${al >= m.m ? '到着' : `あと${far((m.m - al) / 10)}`}</small>${al >= m.m ? hana('mini') : ''}</li>`).join('')}</ol>`;
+    <div><div class="fos kt">${Object.entries(KN).map(([k, n]) => `<button type="button" data-a="rk:${k}" aria-pressed="${rm.k === k}">${n}</button>`).join('')}</div><div class="its">${l.map(i => { const o = own(i), lk = i.alt && al < i.alt; return `<button type="button" class="it${on(i) ? ' on' : ''}${o ? ' own' : ''}${i === se ? ' sel' : ''}" data-a="item:${i.id}" aria-pressed="${i === se}"${!o && lk ? ' aria-disabled="true"' : ''}><span class="${i.k.length > 1 ? 'w' : 'r'}">${i.k.length > 1 && i.k !== 'back' ? `<img src="${face('smile')}" alt="" width="320" height="320">` : ''}${itemSvg(i)}</span><b>${i.name}</b><small>${on(i) ? '使っているよ' : o ? 'もっている' : lk ? `高度${altTxt(i.alt)}で登場` : `${i.p}ポイント`}</small></button>`; }).join('')}</div>${se ? wbar(se, po) : ''}</div></div>
+    <h2>のぼってきた空</h2><p class="mut">勉強1分で10m。いまの高度は<b>${altTxt(al)}</b>です。</p><ol class="lad">${[...MARKS].reverse().map(m => `<li class="${al >= m.m ? 'on' : ''}${nextMark(al) === m ? ' nx' : ''}"><b>${altTxt(m.m)}</b><span>${m.n}</span>${al >= m.m && m.m ? `<button type="button" class="lk" data-a="arv:${m.m}" aria-label="${m.n}に到着したところを見る">到着を見る</button>` : `<small>${al >= m.m ? '到着' : `あと${far((m.m - al) / 10)}`}</small>`}${al >= m.m ? hana('mini') : ''}</li>`).join('')}</ol>`;
   }
 };
-A.rk = (e, k) => { rm.k = k; draw(); }; A.rmsay = () => { rm.msg = talk(); draw(); };
+A.rk = (e, k) => { rm.k = k; rm.s = ''; draw(); }; V.room.init = () => { Snd.load('change'); Snd.load('glass'); Ld.get(); }; V.room.leave = () => { rm.s = ''; }; A.rmsay = () => { rm.msg = talk(); draw(); };
+// えらんだ品と、次にすることのボタン。買う・着がえる流れは stage.js
+const wbar = (i, po) => {
+  const o = itOwn(i), on = itOn(i), w = isWear(i), lk = itLock(i), no = !o && po < i.p;
+  return `<div class="wbar" role="group" aria-label="えらんだ品">${itPic(i)}<p><b>${i.name}</b><small>${on ? '使っているよ' : o ? 'もっている' : lk ? `高度${altTxt(i.alt)}で登場` : no ? `あと${(i.p - po).toLocaleString()}ポイント` : `${i.p}ポイント`}</small></p>${on ? (i.k === 'w' || i.k === 'f' ? '' : btn('unwear:' + i.id, w ? 'ぬぐ' : 'はずす')) : lk || no ? '' : btn('wearit:' + i.id, w ? '着替える' : 'かざる', '', 'pri')}</div>`;
+};
 A.item = (e, id) => {
-  const it = ITEMS.find(i => i.id === id), pt = clone(Pet()), own = it.p === 0 || pt.own.includes(id), w = it.k.length > 1 ? pt.wear : pt.room;
-  if (!own) { if (it.alt && altitude() < it.alt) { rm.msg = { f: 'question', t: `これは、高度${altTxt(it.alt)}までのぼると手に入るよ。` }; draw(); return; } if (points() < it.p) { rm.msg = { f: 'shy', t: `あと${it.p - points()}ポイント。ゆっくりためよう。` }; draw(); return; } pt.own.push(id); pt.spent += it.p; w[it.k] = id; rm.msg = { f: 'love', t: `わあ、${it.name}だ！ ありがとう。どう、にあう？` }; }
-  else if (w[it.k] === id && it.k !== 'w' && it.k !== 'f') { delete w[it.k]; rm.msg = { f: 'smile', t: 'かるくなった！' }; } else { w[it.k] = id; rm.msg = { f: 'sparkle', t: it.k.length > 1 ? 'どう、にあう？' : '部屋のふんいきが変わったね！' }; }
-  Store.put('me', pt);
+  const it = itOf(id); rm.s = id; if (itLock(it)) rm.msg = { f: 'question', t: `これは、高度${altTxt(it.alt)}までのぼると手に入るよ。` }; else if (!itOwn(it) && points() < it.p) rm.msg = { f: 'shy', t: `あと${it.p - points()}ポイント。ゆっくりためよう。` }; else if (!itOn(it)) rm.msg = { f: 'grin', t: isWear(it) ? `${it.name}、にあうかな？` : `${it.name}、部屋に合いそう！` };
+  draw();
 };
 
 // ---- 設定 ----
@@ -106,11 +109,12 @@ V.config = {
     <div class="folds">${fold('aim', '目標・テスト・にがて', [AIM[p.aim] ? aimT(p) : '目標はまだ', nextTest() ? `${esc(nextTest().l)}まで${nextTest().d}日` : '', p.weak?.length ? `にがて ${p.weak.map(sjN).join('・')}` : ''].filter(Boolean).join('／'), `<div class="form">${field('いちばんの目標', `<select id="cA" data-c="cA">${opt([...(AIM[p.aim] ? [] : [['', 'えらんでね']]), ...Object.keys(AIM).map(k => [k, AIM[k].t(p.grade)])], p.aim)}</select>`)}</div><div class="act l">${btn('sheet:test', nextTest() ? '次のテストをなおす' : '次のテストを入れる', 'cal')}</div><h3>にがてな科目</h3>${chips('cK', SJ5.map(([k, n]) => [k, n, subj(k).c]), k => (p.weak || []).includes(k))}`)}
     ${fold('caps', '1日に入れる予定の上限', cw.length > 1 ? '曜日ごとに決めています' : `平日 ${cw[0] ? hm(cw[0]) : 'なし'}・土 ${p.caps[6] ? hm(p.caps[6]) : 'なし'}・日 ${p.caps[0] ? hm(p.caps[0]) : 'なし'}`, `<div class="caps">${[1, 2, 3, 4, 5, 6, 0].map(i => `<label><span>${WD[i]}</span><select id="cap${i}" data-c="cap" data-i="${i}">${opt([0, 30, 60, 90, 120, 150, 180, 240, 300, 360, 480, 600].map(m => [m, m ? hm(m) : 'なし']), p.caps[i])}</select></label>`).join('')}</div>`)}
     ${fold('subj', '科目の名前と色', p.subjects.map(s => esc(s.name)).join('・'), `<ul class="ed">${p.subjects.map(s => `<li><input type="color" id="sc-${s.id}" value="${esc(s.c)}" data-c="sjc" data-id="${s.id}" aria-label="${esc(s.name)}の色"><input id="sn-${s.id}" value="${esc(s.name)}" maxlength="12" data-c="sjn" data-id="${s.id}" aria-label="科目の名前">${s.id === 'etc' ? '<span class="ib"></span>' : ibtn('sjd:' + s.id, `${esc(s.name)}を消す`, 'trash')}</li>`).join('')}</ul><form data-f="sja" class="qf"><input id="sjN" name="n" maxlength="12" placeholder="科目をたす（例：情報、日本史）" autocomplete="off"><button class="ib pri" aria-label="追加">${ic('plus')}</button></form>`)}</div>
-    <div class="act l">${btn('tustart', 'フワリンの質問に答えなおす', 'chat')}</div><h2>動き</h2>${[['auto', '終わらなかった予定を、次の日に自動でふり分ける'], ['chain', '集中と休けいを、自動で切りかえる'], ['sound', 'タイマーの音を鳴らす'], ['calm', '画面の動きをひかえめにする'], ...(p.cur === false || matchMedia('(any-hover:hover) and (any-pointer:fine)').matches ? [['cur', 'マウスカーソルをフワリンにする']] : [])].map(([k, l]) => `<label class="sw"><input type="checkbox" id="c-${k}" data-c="csw" data-k="${k}"${p[k] || (k === 'cur' && p.cur !== false) ? ' checked' : ''}><span>${l}</span></label>`).join('')}</div>
+    <div class="act l">${btn('tustart', 'フワリンの質問に答えなおす', 'chat')}</div><h2>動き</h2>${[['auto', '終わらなかった予定を、次の日に自動でふり分ける'], ['chain', '集中と休けいを、自動で切りかえる'], ['sound', 'タイマーの音を鳴らす'], ['calm', '画面の動きをひかえめにする'], ...(p.cur === false || matchMedia('(any-hover:hover) and (any-pointer:fine)').matches ? [['cur', 'マウスカーソルをフワリンにする']] : [])].map(([k, l]) => `<label class="sw"><input type="checkbox" id="c-${k}" data-c="csw" data-k="${k}"${p[k] || (k === 'cur' && p.cur !== false) ? ' checked' : ''}><span>${l}</span></label>`).join('')}<h2>音</h2>${sndHtml()}</div>
     <div><h2>データ</h2><p class="mut" id="sync">${Store.demo ? 'サンプルのデータを表示しています。' : WEB && Store.status === 'local' ? '記録は、この端末のこのブラウザの中だけに保存します。機種変更のときや、もしものときのために、ときどきバックアップを書き出しておいてね。写真もいっしょに入ります。' : SYNC[Store.status] || SYNC.local}</p><div class="act l">${btn('expo', 'バックアップを書き出す', 'save')}<label class="btn">${ic('undo')}<span>バックアップを読みこむ</span><input type="file" id="impo" accept=".json,application/json" data-c="impo"></label>${Store.demo ? btn('demoEnd', '自分のデータにもどる', 'undo') : btn('demo', 'サンプルで試す', 'ai')}${btn('sheet:wipe', 'すべて消す', 'trash', 'dng')}</div>
-    <h2>このアプリについて</h2><div class="about"><img src="img/icon-192.png" alt="StudyFuwariのアイコン" width="192" height="192"><p><b>StudyFuwari</b><br>Ver Beta<small>（1.9）</small><br><small>勉強した時間だけ、フワリンと空へのぼる学習管理アプリ。</small></p></div><div class="act l">${btn('go:guide', '使いかた', 'bulb')}${btn('sheet:news', '新しくなったこと', 'ai')}<a class="btn" href="https://yukiaisu1025.github.io/StudyFuwari-site/"${WEB ? ' target="_blank" rel="noopener"' : ''}>${ic('web')}<span>公式サイト</span></a></div>${WEB ? '' : '<claude-share></claude-share>'}
+    <h2>このアプリについて</h2><div class="about"><img src="img/icon-192.png" alt="StudyFuwariのアイコン" width="192" height="192"><p><b>StudyFuwari</b><br>Ver Beta<small>（${NEWS}）</small><br><small>勉強した時間だけ、フワリンと空へのぼる学習管理アプリ。</small></p></div><div class="act l">${btn('go:guide', '使いかた', 'bulb')}${btn('sheet:news', '新しくなったこと', 'ai')}${btn('totitle', 'タイトルにもどる', 'cloud')}<a class="btn" href="https://yukiaisu1025.github.io/StudyFuwari-site/"${WEB ? ' target="_blank" rel="noopener"' : ''}>${ic('web')}<span>公式サイト</span></a></div>${WEB ? '' : '<claude-share></claude-share>'}
     <div class="folds">${WEB && !installed() ? fold('inst', 'アプリとして使う', 'ホーム画面に追加する', appHtml()) : ''}${fold('src', '学校の一覧と入試日について', '', `<p class="mut">学校の一覧は、文部科学省「学校コード一覧」（2026年5月1日時点・暫定版）を加工して作成。公立高校の入試日は2027年度のもので、2026年12月に確認しました（福島県と島根県は未確認）。変わることがあるので、募集要項でたしかめてください。</p>`)}</div></div></div>`;
-  }
+  },
+  init: sndInit
 };
 A.cN = (e, v) => setP({ name: v.trim() }); A.cG = (e, v) => setP({ grade: v }); A.cT = (e, v) => setP({ goal: +v, gw: P().gw || P().goal }); A.cW = (e, v) => setP({ gw: +v }); A.cA = (e, v) => setP({ aim: v }); A.cK = (e, k) => { const w = P().weak || []; setP({ weak: SJ5.map(x => x[0]).filter(x => x === k ? !w.includes(k) : w.includes(x)) }); }; A.cap = (e, v) => { const c = [...P().caps]; c[+e.dataset.i] = +v; setP({ caps: c }); }; A.csw = e => setP({ [e.dataset.k]: e.checked });
 A.sjc = (e, v) => setP({ subjects: P().subjects.map(s => s.id === e.dataset.id ? { ...s, c: /^#[0-9a-f]{6}$/i.test(v) ? v : s.c } : s) }); A.sjn = (e, v) => { if (v.trim()) setP({ subjects: P().subjects.map(s => s.id === e.dataset.id ? { ...s, name: v.trim() } : s) }); };
@@ -119,7 +123,7 @@ A.sjd = (e, id) => { const old = P().subjects; setP({ subjects: old.filter(s => 
 A.expo = async () => { V.note.flush?.(); let d; if (!M.pics.size) d = JSON.stringify(Store.export()); else try { d = await waitBox('バックアップを作っているよ', backupBlob); } catch (e) { toast('バックアップを作れませんでした。もう一度ためしてね'); } if (d) saveFile(`studyfuwari-${today()}.json`, d, 'バックアップを保存しました'); };
 A.impo = async e => { const f = e.files[0]; if (!f) return; try { const r = await waitBox('記録をもどしているよ', async () => { const o = JSON.parse(await f.text()), n = Store.import(o); return [n, await restorePics(o.img)]; }); if (!r) return; const [n, ng] = r; toast(`${n}件を読みこみました${ng ? `。写真${ng}枚は入りませんでした` : ''}`); } catch (x) { toast(x instanceof SyntaxError ? 'ファイルを読めませんでした' : x.message); } e.value = ''; draw(); };
 SH.wipe = () => ({ title: 'すべて消しますか？', html: `<p>予定・問題集・記録・ノートと写真・スタディーズ・志望校・フワリンの部屋が、すべて消えます。元には戻せません。先にバックアップを書き出しておくと安心です。</p><div class="act">${btn('close', 'やめておく')}${btn('wipe', 'すべて消す', 'trash', 'dng')}</div>` });
-A.wipe = async () => { closeSheet(); if (Store.demo) { demoEnd(); return; } await Store.wipe(); Pic.sweep(); try { localStorage.removeItem(TKEY); localStorage.removeItem(XKEY); localStorage.removeItem(QKEY); } catch (e) { } initTimer(); initExam(); xset = null; qz = null; autoReflow.info = null; tu = null; go('home'); openSheet('hello'); };
+A.wipe = async () => { closeSheet(); if (Store.demo) { demoEnd(); return; } await Store.wipe(); Pic.sweep(); try { localStorage.removeItem(TKEY); localStorage.removeItem(XKEY); localStorage.removeItem(QKEY); } catch (e) { } initTimer(); initExam(); xset = null; qz = null; autoReflow.info = null; tu = null; Arr.base(); go('home'); openSheet('hello'); };
 
 // ---- ブラウザ版：ホーム画面への追加と、オフラインの準備 ----
 let instEv = null;
@@ -155,9 +159,9 @@ function demoStart() {
   [['m1-num', [[60, 85], [31, 96]]], ['m1-eq', [[52, 74], [30, 88]]], ['m1-func', [[44, 62], [20, 79]]], ['m2-lin', [[33, 55], [18, 68], [6, 81]]], ['m2-geo', [[12, 58], [4, 64]], [3, 17, 42]], ['m3-qeq', [[9, 66], [2, 86]], [11]], ['m3-quad', [[1, 52]], [5, 23, 31]], ['e1-verb', [[41, 95]]], ['e2-comp', [[15, 78]]], ['e2-perf', [[7, 63], [3, 90]], [8]], ['e3-rel', [[2, 48]], [2, 14]], ['k-kanji', [[22, 82], [5, 91]]], ['k-koten', [[10, 71]], [19]], ['s1-light', [[26, 84]]], ['s2-elec', [[8, 45], [1, 67]], [6, 27]], ['h-edo', [[13, 88]]], ['c-politics', [[3, 72]], [4]]].forEach(([id, h, w = []]) => put('study', { id, h: h.map(([a, s]) => [addD(t, -a), s, 10, Math.round(s / 10)]), seen: [], w: Object.fromEntries(w.map((i, k) => [i, { s: k % 2, n: addD(t, k % 3 ? 2 : 0), ...(DW[id + '-' + i] ? { a: DW[id + '-' + i], d: addD(t, -[1, 3, 4][(i + h.length) % 3]) } : {}) }])), ...(DT[id] ? { tc: Object.fromEntries(DT[id].map(([i, c, x, n], k) => [i, { at: Date.now() - (k + 2) * 9e7, c, t: x, n }])) } : {}) }));
   const n9 = uid(); put('notes', { id: n9, title: '平行四辺形の角度', body: '', fo: 'f2', tags: ['数学', WEAK], at: Date.now() - 6e4, ed: Date.now() - 6e4, ink: 0, rev: { s: 0, n: t, h: [] } }); demoPic(n9);
   put('me', { ...PET0(), own: ['glasses', 'w:sky', 'f:cloud', 'hachi', 'scarf', 'r:desk', 'l:books', 'h:flag', 'f:wood'], wear: { head: 'hachi' }, room: { w: 'w:sky', f: 'f:wood', l: 'l:books', r: 'r:desk', h: 'h:flag' }, spent: 1600 });
-  T = T0(); hsay = null; autoReflow.info = null; Amb.sync();
+  T = T0(); hsay = null; autoReflow.info = null; Amb.sync(); Arr.base();
 }
-function demoEnd() { if (!keep) return; COLS.forEach(c => { M[c].clear(); TOMB[c].clear(); keep[c][0].forEach((v, k) => M[c].set(k, v)); keep[c][1].forEach((v, k) => TOMB[c].set(k, v)); }); T = keep.T; X = keep.X; xset = null; qz = null; lr.lv = lr.sj = null; keep = null; Store.demo = false; Mo.alt = null; const pk = Store.parked; Store.parked = null; if (pk) for (const c in pk) Store.merge(c, pk[c]); saveT(); Amb.sync(); hsay = null; nt.id = null; cd.id = null; cs = null; nt.fo = nt.tag = nt.q = ''; prop = null; tu = null; go('home'); if (!P().done) openSheet('hello'); }
+function demoEnd() { if (!keep) return; COLS.forEach(c => { M[c].clear(); TOMB[c].clear(); keep[c][0].forEach((v, k) => M[c].set(k, v)); keep[c][1].forEach((v, k) => TOMB[c].set(k, v)); }); T = keep.T; X = keep.X; xset = null; qz = null; lr.lv = lr.sj = null; keep = null; Store.demo = false; Mo.alt = null; const pk = Store.parked; Store.parked = null; if (pk) for (const c in pk) Store.merge(c, pk[c]); saveT(); Amb.sync(); Arr.base(); hsay = null; nt.id = null; cd.id = null; cs = null; nt.fo = nt.tag = nt.q = ''; prop = null; tu = null; go('home'); if (!P().done) openSheet('hello'); }
 A.demo = () => { closeSheet(); demoStart(); Mo.alt = null; go('home'); }; A.demoEnd = demoEnd;
 
 // ---- グラフの説明（さわる・乗せる・キーボード） ----
@@ -171,8 +175,8 @@ async function boot(st) {
   await Store.open(); await initTimer(!!st); initExam(); Pic.sweep();
   $('#sheet').addEventListener('close', () => { if ($('#sheet').open) return; sheet = null; if (P().done) tu = null; document.body.append(toastEl); if (!P().done && !Store.demo) setTimeout(() => { if (!P().done && !Store.demo && !$('#sheet').open) openSheet('hello'); }, 0); });
   $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet' && P().done) closeSheet(); });
-  Store.onChange(c => { if (c === 'me' && P().done && sheet?.[0] === 'hello' && !tu?.re) closeSheet(); redraw(); });
-  const v = location.hash.slice(1); view = V[v] && v !== 'note' ? v : 'home'; draw(); pill(); document.body.classList.add('on');
+  Store.onChange(c => { if (c === 'me' && P().done && sheet?.[0] === 'hello' && !tu?.re) closeSheet(); redraw(); if (Ttl.on && c === 'me') Ttl.draw(); });
+  const v = location.hash.slice(1); view = V[v] && v !== 'note' ? v : 'home'; draw(); pill(); if (!Arr.q) Arr.base(); if (Ttl.need(st)) Ttl.open(); document.body.classList.add('on');
   // 向きを変えたとき。幅が変わったときだけ（キーボードが出ただけでは描きなおさない）
   let ww = innerWidth, wt; addEventListener('resize', () => { if (innerWidth === ww) return; ww = innerWidth; clearTimeout(wt); wt = setTimeout(() => { setTablet(); if (!document.activeElement?.matches('#view input, #view textarea, #view select')) redraw(); }, 150); });
   addEventListener('hashchange', () => { const h = location.hash.slice(1); if (V[h] && h !== view) go(h); });
@@ -182,6 +186,7 @@ async function boot(st) {
   AI.init(); const linked = await Promise.race([Store.connect(), new Promise(r => setTimeout(() => r(null), 4000))]);
   // ほかの端末の記録がとどくのを少し待ってから、はじめての画面やふり分けを出す
   const ready = () => linked === false || (Store.synced.me && Store.synced.tasks && Store.synced.days); for (let i = 0; i < 30 && !ready(); i++) await new Promise(r => setTimeout(r, 200));
+  if (Ttl.on) Ttl.draw(); await Ttl.p;                       // タイトル画面で「つづきから」をおすまで待つ
   if (!P().done && !Store.demo && !$('#sheet').open) openSheet('hello');
   if (P().done && !Store.demo) { autoReflow(); redraw(); if (WEB) navigator.storage?.persist?.().catch(() => { }); }
   let dd = today(); setInterval(() => { if (today() !== dd) { dd = today(); hsay = null; plan.d = dd; if (!Store.demo) autoReflow(); redraw(); } }, 30000);

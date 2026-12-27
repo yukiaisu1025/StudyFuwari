@@ -44,7 +44,7 @@ async function initTimer(re) {        // re：アプリの更新で、ひらき�
   if (swOn()) { let s = 0; try { s = +localStorage.getItem(SKEY) || 0; } catch (e) { } if (s >= T.start && !await swElse()) swStop(s); else saveT(); }
   if (T.off && Date.now() - T.off < 15000 && (re || performance.getEntriesByType?.('navigation')[0]?.type === 'reload')) { T.run = true; T.start = T.off; T.off = 0; tsay = null; saveT(); }     // ひらきなおし（再読みこみ）は、とじたことにしない
   if (T.off) tsay = offSay();
-  clearInterval(tick); tick = setInterval(() => { onTick(); exTick(); }, 250); Amb.sync();
+  clearInterval(tick); tick = setInterval(() => { onTick(); exTick(); Snd.sync(); Arr.tryIt(); }, 250); Amb.sync();
   addEventListener('pagehide', () => { if (swOn()) swStop(Date.now()); }); addEventListener('pageshow', e => { if (e.persisted && T.off) { tsay = offSay(); Amb.sync(); redraw(); pill(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) seen(); else { onTick(); exTick(); if (T.run || X?.run) wake(true); } });
 }
