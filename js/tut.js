@@ -67,8 +67,8 @@ function tuPlan() {
 const tuFocus = d => { const e = $('.say p', d) || $('h2', d); e.tabIndex = -1; e.focus({ preventScroll: true }); };   // 読み上げは質問から。キーボードは勝手に出さない
 SH.hello = () => {
   if (!tu) tuNew(false); const k = tu.k, s = TU[k](), qs = tuQs(), n = k === 'plan' ? qs.length : qs.indexOf(k), nx = s.next || 'つぎへ';
-  if (k === 'hi') return { title: 'StudyFuwariへようこそ<small class="beta">Ver Beta</small>', cls: 'hello', init: tuFocus, html: `${s.html}<div class="tuf">${s.ft}</div>` };
-  return { title: k === 'plan' ? 'きみの作戦' : 'フワリンの質問', cls: 'hello tall q', init(d) { tuFocus(d); s.init?.(d); }, html: `<div class="tut"><div class="tub">${n || !tu.re ? ibtn('tuback', 'ひとつ前へ', 'left') : ''}<i role="progressbar" aria-label="質問の進みぐあい" aria-valuemin="0" aria-valuemax="${qs.length}" aria-valuenow="${n}"><s style="width:${n / qs.length * 100}%"></s></i>${btn('tuskip', tu.re ? 'やめる' : 'とばす', '', 'gh')}</div>
+  if (k === 'hi') return { title: 'StudyFuwariへようこそ<small class="beta">Ver Beta</small>', cls: 'hello', init(d) { tuFocus(d); Snd.say('sparkle', .3); }, html: `${s.html}<div class="tuf">${s.ft}</div>` };
+  return { title: k === 'plan' ? 'きみの作戦' : 'フワリンの質問', cls: 'hello tall q', init(d) { tuFocus(d); s.init?.(d); if (k === 'plan') Snd.say(s.f, .2); }, html: `<div class="tut"><div class="tub">${n || !tu.re ? ibtn('tuback', 'ひとつ前へ', 'left') : ''}<i role="progressbar" aria-label="質問の進みぐあい" aria-valuemin="0" aria-valuemax="${qs.length}" aria-valuenow="${n}"><s style="width:${n / qs.length * 100}%"></s></i>${btn('tuskip', tu.re ? 'やめる' : 'とばす', '', 'gh')}</div>
     <div class="tuq">${bubble(s.f, s.t)}${s.html}</div>${s.ft === '' ? '' : `<div class="tuf">${s.note || ''}${btn('tunext', nx, k === 'plan' ? 'play' : 'right', 'pri big')}</div>`}</div>` };
 };
 const tuKeep = () => { const n = $('#tuN'); if (n) tu.d.name = n.value.trim(); };
@@ -124,7 +124,7 @@ const trBg = v => ['#view', '.tabs', '#pill'].forEach(s => { $(s).inert = v; });
 function trShow() {
   const [v, , f, t] = tr.l[tr.i], n = tr.l.length, last = tr.i === n - 1; if (view !== v) go(v); else scrollTo(0, 0);
   tr.el.innerHTML = `<div class="hole"></div><div class="trb"><div class="say">${fuwa(f)}<p role="status">${t}</p></div><div class="trf"><span class="trd" role="img" aria-label="${tr.i + 1}／${n}">${tr.l.map((_, i) => `<i${i === tr.i ? ' class="on"' : ''}></i>`).join('')}</span>${last ? btn('trend', 'あとで', '', 'gh') + btn('trgo', 'タイマーへ', 'play', 'pri') : btn('trend', 'とばす', '', 'gh') + btn('trnext', 'つぎへ', 'right', 'pri')}</div></div>`;
-  trPut(); $('.trf .pri', tr.el).focus({ preventScroll: true });
+  trPut(); $('.trf .pri', tr.el).focus({ preventScroll: true }); if (last) Snd.say(f, .2);
 }
 function trPut() {
   if (!tr) return; const g = $(tr.l[tr.i][1]), b = $('.trb', tr.el), h = $('.hole', tr.el); if (!g || !b) return;

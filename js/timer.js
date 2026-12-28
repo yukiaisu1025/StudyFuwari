@@ -31,7 +31,7 @@ function finish(at, live) {      // いまの区切りが終わった
   if (live && P().chain) { T.run = true; T.start = at; T.began = at; } else wake(false);
   saveT();
   if (was === 'focus') toast(`${subj(T.sj).name}を${hm(P().pomo[0])}、記録しました`); else toast('休けいおわり！');
-  Amb.sync(); if (view === 'timer') draw(); pill();
+  Amb.sync(); if (view === 'timer') draw(); pill(); if (live && was === 'focus') Snd.say('love', P().sound ? 1.3 : .2);
 }
 function onTick() {
   if (!T.run) return;
@@ -90,13 +90,13 @@ A.tskip = () => { T = { ...T, phase: 'focus', len: lenOf('focus'), acc: 0, run: 
 A.tstop = () => {
   const ms = elapsed(), sec = Math.floor(ms / 1000), at = T.began, sj = T.sj, tk = T.task; T = { ...T, phase: 'focus', len: lenOf('focus'), acc: 0, run: false, began: 0, off: 0 }; saveT(); wake(false); Amb.sync();
   if (sec < 60) { toast('1分より短いので、記録しませんでした'); tsay = null; draw(); return; }
-  addLog(sj, sec, at, T.mode === 'sw' ? 's' : 'p', tk); tsay = tline('done'); draw(); toast(`${subj(sj).name}を${hm(sec / 60)}、記録しました`);
+  addLog(sj, sec, at, T.mode === 'sw' ? 's' : 'p', tk); tsay = tline('done'); draw(); Snd.say('love', .2); toast(`${subj(sj).name}を${hm(sec / 60)}、記録しました`);
   const x = day(ymd(new Date(at))).s.at(-1), jb = jobOf(tk); if (sec > 3 * 3600) openSheet('log', `${ymd(new Date(at))}|${x.id}|long`); else if (jb?.b && !bFin(jb.b)) openSheet('book', jb.b.id);     // 問題集なら、どこまで進んだかを聞く
 };
 A.tsj = (e, v) => { T.sj = v; T.task = ''; saveT(); draw(); };
 A.ttask = (e, v) => { T.task = v; if (v) T.sj = jobOf(v).sj; saveT(); draw(); };
 A.tpre = (e, v) => { setP({ pomo: v.split(',').map(Number) }); T.len = lenOf(T.phase); saveT(); draw(); };
-A.tsay = () => { const foc = T.mode === 'sw' || T.phase === 'focus'; tsay = tline(fresh() ? 'ready' : T.run ? foc ? 'focus' : 'break' : 'pause'); tsay.k = 'ready'; draw(); };
+A.tsay = () => { const foc = T.mode === 'sw' || T.phase === 'focus'; tsay = tline(fresh() ? 'ready' : T.run ? foc ? 'focus' : 'break' : 'pause'); tsay.k = 'ready'; draw(); Snd.say(tsay[0]); };
 const startJob = id => { const t = jobOf(id); if (!t) return; closeSheet(); if (X?.run) { toast('本番タイマーが動いています。先に終わらせてね'); go('exam'); return; } if (T.run) { toast('いま動いているタイマーを、先に止めてね'); go('timer'); return; } T = { ...T0(), mode: T.mode, sj: t.sj, task: id, round: T.round }; tsay = null; saveT(); go('timer'); };
 A.startTask = (e, id) => startJob(id);
 SH.pomo = () => ({ title: '時間を決める', html: `<form data-f="pomo" class="form"><div class="g3">${[['集中', 0, 120], ['休けい', 1, 60], ['長い休けい', 2, 90]].map(([l, i, mx]) => field(l + '（分）', `<input id="pm${i}" type="number" inputmode="numeric" name="p${i}" min="1" max="${mx}" required value="${P().pomo[i]}">`)).join('')}</div><div class="act"><button class="btn pri">決める</button></div></form>` });

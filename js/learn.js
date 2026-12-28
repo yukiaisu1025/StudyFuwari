@@ -215,11 +215,11 @@ function qMark(it, u, ok) {
   d.seen = [...d.seen.filter(x => x !== +i), +i].slice(-Math.max(10, Math.min(250, Math.floor((isAdv(k) ? ADVN : uOf(k).n) * .7))));
   if (!ok) { const a = ['in', 'ch', 'or'].includes(it.m) && String(u || '').trim().slice(0, 80); d.w[i] = { s: 0, n: addD(t, 1), ...(a ? { a, d: t } : w?.a ? { a: w.a, d: w.d } : {}) }; const ks = Object.keys(d.w); if (ks.length > WMAX) ks.sort((a, b) => d.w[a].n < d.w[b].n ? -1 : 1).slice(0, ks.length - WMAX).forEach(x => delete d.w[x]); }
   else if (w && w.n <= t) { if (w.s + 1 >= WSTEP) { delete d.w[i]; qz.grad = (qz.grad || 0) + 1; } else d.w[i] = { ...w, s: w.s + 1, n: addD(t, STEPS[w.s + 1]) }; }
-  putS(d); qz.dirty = true; qSave(); draw(); const f = $('.fb'), e = $('.kotu') || f, h = innerHeight - 170, r = f?.getBoundingClientRect(); if (f && (r.top > h - 90 || (e !== f && e.getBoundingClientRect().bottom > h))) scrollTo({ top: scrollY + r.top - Math.max(16, h - (e.getBoundingClientRect().bottom - r.top)), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  putS(d); qz.dirty = true; qSave(); draw(); if (it.fw) Snd.say(ok ? 'love' : 'sad', .1); const f = $('.fb'), e = $('.kotu') || f, h = innerHeight - 170, r = f?.getBoundingClientRect(); if (f && (r.top > h - 90 || (e !== f && e.getBoundingClientRect().bottom > h))) scrollTo({ top: scrollY + r.top - Math.max(16, h - (e.getBoundingClientRect().bottom - r.top)), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 }
 A.qpick = (e, i) => { const it = qItem(), c = it?.o?.[i]; if (it && it.m === 'ch' && !it.done && !tWait(it) && c !== it.fw) qMark(it, c, c === String(qOf(it).a)); };
 A.qskip = () => { const it = qItem(); if (it && !it.done) qMark(it, '', false); };
-A.qhint = () => { const it = qItem(); if (!it || it.done || it.hint) return; it.hint = 1; qSave(); draw(); [$$('#view .say').at(-1), $('#view .hfg')].forEach(e => e?.scrollIntoView({ block: 'nearest' })); };
+A.qhint = () => { const it = qItem(); if (!it || it.done || it.hint) return; it.hint = 1; qSave(); draw(); Snd.say('question'); [$$('#view .say').at(-1), $('#view .hfg')].forEach(e => e?.scrollIntoView({ block: 'nearest' })); };
 A.qput = (e, k) => { const it = qItem(); if (!it || it.done) return; it.p.push(+k); draw(); }; A.qun = (e, k) => { const it = qItem(); if (!it || it.done) return; it.p.splice(+k, 1); draw(); };
 A.qkey = (e, c) => { const v = $('#qA'); if (!v) return; let s = v.selectionStart ?? v.value.length, t = v.selectionEnd ?? s; if (c === 'BS') { if (s === t && s) s--; c = ''; } v.value = v.value.slice(0, s) + c + v.value.slice(t); qItem().u = v.value; if (document.activeElement === v || matchMedia('(pointer:fine)').matches) v.focus({ preventScroll: true }); v.setSelectionRange(s + c.length, s + c.length); };
 A.qans = () => {
@@ -231,7 +231,7 @@ A.qans = () => {
   else if (it.m === 'ls') { const v = it.v || [], m = q.qs.findIndex((_, j) => v[j] == null); if (m >= 0) return need(q.qs.length > 1 ? `Question ${m + 1} がまだだよ` : '答えをえらんでね'); it.r = q.qs.map((s, j) => v[j] === s.a); qMark(it, '', it.r.every(Boolean)); }
 };
 const qStep = () => { if (qz.i + 1 < qz.it.length) { qz.i++; qSave(); } else qFin(); };
-A.qnext = () => { if (!qItem()?.done) return; tSave(qItem()); Lsn.stop(); qz.last = Date.now(); qStep(); if (qz.fin) { draw('^'); Mo.num($('.qsc b'), 0, qz.sc); } else draw('+', '#view>:not(.hd):not(.qft)'); scrollTo(0, 0); };
+A.qnext = () => { if (!qItem()?.done) return; tSave(qItem()); Lsn.stop(); qz.last = Date.now(); qStep(); if (qz.fin) { draw('^'); Mo.num($('.qsc b'), 0, qz.sc); Snd.say((qz.key.startsWith('rv') ? qz.ok * 2 >= qz.n : qz.sc >= 70) ? 'love' : 'fight', .3); } else draw('+', '#view>:not(.hd):not(.qft)'); scrollTo(0, 0); };
 A.qquit = () => { const s = qz?.it.some(x => x.done), b = qz?.log || 0; const k = qz?.key.replace(/^rv:?/, ''); if (!s) { qz.fin = 1; qSave(); qz = null; } uOf(k || '-') ? A.uopen(null, uOf(k).id) : go('review'); if (s) toast(qz.log > b ? `${hm(qz.log - b)}を記録しました。つづきは「勉強」から` : 'つづきは「勉強」から、いつでもできます'); };
 function qFin() {
   qz.fin = 1; const n = qz.it.length, ok = qz.it.filter(x => x.ok).length, hi = qz.it.filter(x => x.hint).length, sc = Math.max(0, Math.round(ok / n * 100 - hi * 1.5)), rv = qz.key.startsWith('rv'), k = qz.key, t = today(); Object.assign(qz, { n, ok, hi, sc });

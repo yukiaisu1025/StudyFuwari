@@ -1,41 +1,53 @@
-// ===== 演出：BGMと効果音・ロード画面・着がえ・到着のカットイン・タイトル =====
+// ===== 演出：BGMと効果音・フワリンの声・ロード画面・着がえ・到着のカットイン・ロゴとタイトル =====
 // media/ の音と動画は、StudyFuwariのために用意したもの。読みこめないときも、絵と動きだけで同じように進む。
 
 // ---- BGMと効果音 ----
 // 音の設定は端末ごと（学校のタブレットと家のスマホで変えられるように、プロフィールには入れない）
-const NKEY = 'study-fuwari-sound', NDEF = { bgm: 1, se: 1, bv: 40 };
+const NKEY = 'study-fuwari-sound', NDEF = { bgm: 1, se: 1, vo: 1, bv: 40 };
+// フワリンの声は3つ（ふつう・なやんでいるとき・うれしいとき）。表情で決める
+const VOICE = { question: 'fuwa2', sad: 'fuwa2', cry: 'fuwa2', panic: 'fuwa2', love: 'fuwa3', sparkle: 'fuwa3', grin: 'fuwa3' }, SONG = ['bgm', 'title'];
 const Snd = {
-  o: { ...NDEF }, b: {}, q: {}, no: {}, src: null, g: null, v: 0, pos: 0, t0: 0, on: 0, dk: 0, cv: 0, tp: 0,
-  init() { try { Object.assign(this.o, JSON.parse(localStorage.getItem(NKEY) || '{}')); } catch (e) { } },
+  o: { ...NDEF }, b: {}, q: {}, no: {}, src: null, g: null, k: 'bgm', v: 0, pos: { bgm: 0, title: 0 }, t0: 0, on: 0, dk: 0, cv: 0, tp: 0,
+  init() { try { const o = JSON.parse(localStorage.getItem(NKEY) || '{}'); Object.assign(this.o, 'se' in o ? { vo: o.se } : {}, o); } catch (e) { } },     // 声ができる前に音を止めていた人には、声も止めておく
   set(o) { Object.assign(this.o, o); try { localStorage.setItem(NKEY, JSON.stringify(this.o)); } catch (e) { } this.sync(); },
   // ファイルを読んで、鳴らせる形にしておく。BGMは長いので、軽い形（32kHz）のままで持つ
   load(k) {
     if (this.q[k]) return this.q[k]; if (Date.now() - (this.no[k] || 0) < 3e4) return Promise.resolve(null);
     return this.q[k] = (async () => {
-      const r = await fetch(`media/${k}.mp3`); if (!r.ok) throw new Error('media'); const d = await r.arrayBuffer(), OC = window.OfflineAudioContext || window.webkitOfflineAudioContext; let c; try { c = new OC(1, 1, k === 'bgm' ? 32000 : 44100); } catch (e) { c = Amb.ctx(); }
+      const r = await fetch(`media/${k}.mp3`); if (!r.ok) throw new Error('media'); const d = await r.arrayBuffer(), OC = window.OfflineAudioContext || window.webkitOfflineAudioContext; let c; try { c = new OC(1, 1, SONG.includes(k) ? 32000 : 44100); } catch (e) { c = Amb.ctx(); }
       return this.b[k] = await new Promise((ok, ng) => { const p = c.decodeAudioData(d, ok, ng); if (p?.catch) p.catch(ng); });
     })().catch(() => { delete this.q[k]; this.no[k] = Date.now(); return null; });
   },
   // 効果音を1回。まだ用意できていないときは、鳴らさない
-  hit(k, v = .5, at = 0) {
-    if (!this.o.se || actx?.state !== 'running') return null; const b = this.b[k]; if (!b) { this.load(k); return null; }
-    try { const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = b; g.gain.value = v; s.connect(g).connect(actx.destination); s.start(actx.currentTime + at); return { stop(sec = .5) { try { const t = actx.currentTime; g.gain.setValueAtTime(v, t); g.gain.linearRampToValueAtTime(0, t + sec); s.stop(t + sec + .1); } catch (e) { } } }; } catch (e) { return null; }
+  hit(k, v = .5, at = 0, rate = 1) {
+    if (!this.o[k.startsWith('fuwa') ? 'vo' : 'se'] || actx?.state !== 'running') return null; const b = this.b[k]; if (!b) { this.load(k); return null; }
+    try { const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = v; s.connect(g).connect(actx.destination); s.start(actx.currentTime + at); return { stop(sec = .5) { try { const t = actx.currentTime; g.gain.setValueAtTime(v, t); g.gain.linearRampToValueAtTime(0, t + sec); s.stop(t + sec + .1); } catch (e) { } } }; } catch (e) { return null; }
   },
-  tap() { const t = performance.now(); if (t - this.tp < 70) return; this.tp = t; this.la?.stop(.05); this.la = this.hit('tap', .32); },
+  // ok：決めるボタン（はじめる・答える・保存・購入など）をおした音
+  tap(ok) { const t = performance.now(); if (t - this.tp < 70) return; this.tp = t; this.la?.stop(.05); this.la = ok && this.hit('ok', .36) || this.hit('tap', .32); },
+  // いま、勉強や英語の音声のじゃまになるか
+  busy() { return !!(X?.run || T?.run && (T.mode === 'sw' || T.phase === 'focus') || Lsn.on || window.speechSynthesis?.speaking); },
+  // フワリンの声。c は表情、at は何秒後か。前の声が残っていたら、そちらを止める。まだ読みこみ中なら、すぐ来たときだけ鳴らす
+  say(c, at = 0) {
+    if (!this.o.vo || actx?.state !== 'running' || document.hidden || this.busy()) return; const k = VOICE[c] || 'fuwa', t = performance.now(), n = this.vn = (this.vn || 0) + 1;
+    this.load(k).then(b => { const w = (performance.now() - t) / 1e3; if (!b || n !== this.vn || w > at + .8 || document.hidden || this.busy()) return; this.lv?.stop(.06); this.lv = this.hit(k, .55, Math.max(0, at - w), .97 + Math.random() * .06); });
+  },
   vol() { return (this.o.bv / 100) ** 1.6; },
   // いま、BGMを流してよいか（流す大きさ。0なら止める）。集中しているとき・本番タイマー・英語の音声のあいだは流さない
   want() {
     if (!actx) return 0; if (Amb.k === 'cafe') return this.cv || Amb.vol();
-    if (!this.on || !this.o.bgm || document.hidden || Amb.src || X?.run || T?.run && (T.mode === 'sw' || T.phase === 'focus') || Lsn.on || window.speechSynthesis?.speaking) return 0;
+    if (!this.on || !this.o.bgm || document.hidden || Amb.src || Ttl.on && (Ttl.lg || Ttl.go) || this.busy()) return 0;
     return this.vol() * (this.dk ? .15 : 1);
   },
-  sync() {        // 0.25秒ごと（timer.js の時計）と、設定をかえたときに呼ぶ
-    const v = this.want(); if (v === this.v && (!v || this.src)) return; if (v && !this.b.bgm) { if (!navigator.connection?.saveData) this.load('bgm'); return; }
+  sync() {        // 0.25秒ごと（timer.js の時計）と、設定をかえたときに呼ぶ。タイトル画面のあいだだけ、タイトルの曲にかわる
+    const v = this.want(), k = Ttl.on && Amb.k !== 'cafe' ? 'title' : 'bgm'; if (v === this.v && (!v || this.src && k === this.k)) return;
     try {
       const t = actx.currentTime, to = (x, sec) => { const p = this.g.gain, n = p.value; p.cancelScheduledValues(t); p.setValueAtTime(n, t); p.linearRampToValueAtTime(x, t + sec); };
-      if (!v) { if (this.src) { this.pos = (this.pos + t - this.t0) % this.b.bgm.duration; to(0, .5); this.src.stop(t + .6); this.src = null; } }
-      else if (this.src) to(v, .4);
-      else { const s = this.src = actx.createBufferSource(); this.g = actx.createGain(); s.buffer = this.b.bgm; s.loop = true; this.g.gain.value = 0; s.connect(this.g).connect(actx.destination); s.start(t, this.pos); this.t0 = t; to(v, 1.6); }
+      if (this.src && (!v || k !== this.k)) { const o = this.k, z = o === 'title' && !document.hidden ? 1.1 : .5; this.pos[o] = (this.pos[o] + t - this.t0) % this.src.buffer.duration; to(0, z); this.src.stop(t + z + .1); this.src = null; }
+      if (v && !this.b[k]) { this.v = 0; if (!navigator.connection?.saveData) this.load(k); return; }
+      if (v && this.src) to(v, .4);
+      else if (v) { const s = this.src = actx.createBufferSource(); this.g = actx.createGain(); s.buffer = this.b[k]; s.loop = true; this.g.gain.value = 0; s.connect(this.g).connect(actx.destination); s.start(t, this.pos[k]); this.t0 = t; to(v, k === 'title' ? .3 : 1.6); }
+      this.k = k;
     } catch (e) { this.src = null; }
     this.v = v;
   },
@@ -43,18 +55,20 @@ const Snd = {
 };
 Snd.init();
 // ブラウザの決まりで、最初にさわったときから音を出せる。電話などで止まったあとも、さわるともどる
-const sndOn = () => { if (!Snd.o.bgm && !Snd.o.se || actx?.state === 'running' && Snd.on) return; if (!Amb.ctx()) return; Snd.on = 1; Snd.sync(); };
+const sndOn = () => { if (!sndAll() || actx?.state === 'running' && Snd.on) return; if (!Amb.ctx()) return; if (!Snd.on) { Snd.on = 1; ['tap', 'ok', 'fuwa', 'fuwa2', 'fuwa3'].forEach(k => Snd.load(k)); } Snd.sync(); };
 ['pointerup', 'keydown'].forEach(n => document.addEventListener(n, sndOn, { capture: true, passive: true }));
 // タップ音：ボタンやリンクをおしたとき（自分でおしたときだけ。プログラムが進めたときは鳴らさない）
+// 決めるボタン（青いボタンと、タイマーの「はじめる」）は、決定の音。何度もつづけておす「つぎへ」は、ふつうの音のまま
+const isOk = b => b.matches('.btn.pri,.btn[data-a=trun]') && b.getAttribute('aria-disabled') !== 'true' && !/^(qnext|cnext|trnext|lmv)\b/.test(b.dataset.a || '');
 document.addEventListener('click', e => {
   if (!e.isTrusted || !Snd.o.se) return; const b = e.target.closest?.('button,a[href],summary,label.sw,label.btn,.pick label,[data-a]'); if (!b || b.disabled) return;
-  if (actx?.state === 'running') Snd.tap(); else Amb.ctx()?.resume().then(() => Snd.tap()).catch(() => { });
+  const k = isOk(b); if (actx?.state === 'running') Snd.tap(k); else Amb.ctx()?.resume().then(() => Snd.tap(k)).catch(() => { });
 }, true);
 document.addEventListener('visibilitychange', () => Snd.sync());
-const sndAll = () => Snd.o.bgm || Snd.o.se;
-A.sndall = () => { const v = sndAll() ? 0 : 1; Snd.set({ bgm: v, se: v }); if (v) { sndOn(); Snd.load('tap').then(() => Snd.tap()); } if (Ttl.on) Ttl.draw(); };
-A.snd = e => { Snd.set({ [e.dataset.k]: e.checked ? 1 : 0 }); if (e.checked) sndOn(); if (view === 'config') draw(); };
-const sndHtml = () => { const sw = (id, k, t, n) => `<label class="sw"><input id="${id}" type="checkbox" data-c="snd" data-k="${k}"${Snd.o[k] ? ' checked' : ''}><span>${t}<small>${n}</small></span></label>`; return `${sw('sdB', 'bgm', 'BGMを流す', '集中しているあいだは、止まります')}${Snd.o.bgm ? `<label class="vol"><span>BGMの大きさ</span><input id="sdV" type="range" min="5" max="100" step="5" value="${Snd.o.bv}"></label>` : ''}${sw('sdS', 'se', 'タップ音と効果音を鳴らす', '着がえと、到着の音も')}`; };
+const sndAll = () => Snd.o.bgm || Snd.o.se || Snd.o.vo;
+A.sndall = () => { const v = sndAll() ? 0 : 1; Snd.set({ bgm: v, se: v, vo: v }); if (v) { sndOn(); Snd.load('tap').then(() => Snd.tap()); } if (Ttl.on) Ttl.draw(); };
+A.snd = e => { Snd.set({ [e.dataset.k]: e.checked ? 1 : 0 }); if (e.checked) sndOn(); if (view === 'config') draw(); if (e.dataset.k === 'vo') Snd.say('smile', .15); };
+const sndHtml = () => { const sw = (id, k, t, n) => `<label class="sw"><input id="${id}" type="checkbox" data-c="snd" data-k="${k}"${Snd.o[k] ? ' checked' : ''}><span>${t}<small>${n}</small></span></label>`; return `${sw('sdB', 'bgm', 'BGMを流す', 'タイトルと、ふだんの画面で。集中しているあいだは、止まります')}${Snd.o.bgm ? `<label class="vol"><span>BGMの大きさ</span><input id="sdV" type="range" min="5" max="100" step="5" value="${Snd.o.bv}"></label>` : ''}${sw('sdS', 'se', 'タップ音と効果音を鳴らす', '決定の音、着がえと到着の音も')}${sw('sdF', 'vo', 'フワリンの声を出す', 'さわったときや、問題が終わったときに')}`; };
 const sndInit = () => { const v = $('#sdV'); if (v) v.oninput = () => Snd.set({ bv: +v.value }); };
 
 // ---- 全画面の舞台（着がえ・到着） ----
@@ -109,7 +123,7 @@ A.dress = async (e, id) => {
   const it = itOf(id); if (!it || !itOwn(it) || Stg.fn) return; const w = isWear(it), pt = clone(Pet()); closeSheet();
   Snd.duck(1); const s = Snd.hit('change', 1.7), p = ldShow(w ? '着替えています…' : 'もようがえをしています…', 4400);
   (w ? pt.wear : pt.room)[it.k] = id; rm.msg = { f: 'sparkle', t: w ? 'どう、にあう？' : '部屋のふんいきが変わったね！' }; Store.put('me', pt);     // 先に着せておく（とちゅうでとじても、着がえは終わっている）
-  await p; s?.stop(1.2);
+  await p; s?.stop(1.2); Snd.say('sparkle', .35);
   await new Promise(ok => {
     Stg.open('rvl' + (w ? '' : ' rm'), `<i class="ray"></i><div class="rvf">${w ? fuwa('sparkle') : `<div class="room">${roomSvg()}${fuwa('sparkle')}</div>`}${spks(14)}</div><div class="rvt" role="status"><small>じゃーん！</small><b>${it.name}</b><p>${w ? 'どう、にあう？' : '部屋のふんいきが変わったね！'}</p>${btn('stgn', w ? 'にあう！' : 'いいね！', '', 'pri big')}</div><i class="flh"></i>`, ok, w ? '着がえたフワリン' : 'もようがえした部屋');
   });
@@ -158,7 +172,7 @@ const Arr = {
       const d = Stg.open('arv' + (calm || !im ? ' hit still' : ''), `<div class="arn">${arScene(m.m)}</div><canvas aria-hidden="true"></canvas><i class="spd"></i><div class="arf">${fuwa('sparkle')}${spks(12, 40, 66)}</div>
         <div class="bnd"><div><small>高度 ${altTxt(m.m)}</small><b style="--fs:${fs}vw">${name.map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</b></div><em>到着！</em></div>
         <div class="arb" role="status"><p><span class="vh">${m.n}に到着！</span>${[via.length && `${via.join('と、')}も通りすぎたよ。`, it.length && `部屋に「${it[0].name}」${it.length > 1 ? 'など' : ''}が登場！`].filter(Boolean).join('<br>') || (m.m >= 1e5 ? 'うわあ、宇宙だ！' : 'やったね！ ここまでのぼれたよ。')}</p>${btn('stgn', 'つづける', '', 'pri big')}</div><i class="flh"></i>`, ok, `${m.n}に到着`);
-      if (!calm && im) this.crash(d, im, W, H); else Snd.duck(1);
+      if (!calm && im) this.crash(d, im, W, H); else { Snd.duck(1); Snd.say('sparkle', .3); }
     });
     this.on = 0; Stg.close(); Snd.duck(0); if (view === 'home' || view === 'room') redraw();
   },
@@ -184,7 +198,7 @@ const Arr = {
         const n = (e - T1) / (T2 - T1) * 5.4; g.drawImage(im, 0, 0, W, H); for (const [c, o, w] of [['rgba(10,40,90,.4)', 1.4, 3.4], ['#fff', 0, 2.2]]) { g.strokeStyle = c; g.save(); g.translate(o, o); for (let j = 0; j < 5; j++) { const f = Math.min(1, n - j * .9); if (f <= 0) break; for (let i = 0; i < N; i++) { line(pt[j][i], pt[j + 1][i], f, w); if (f >= 1) line(pt[j + 1][i], pt[j + 1][(i + 1) % N], Math.min(1, n - j * .9 - 1 + .4), w * .7); } } g.restore(); }
         requestAnimationFrame(step); return;
       }
-      if (!t9) { t9 = t; d.classList.add('hit'); up?.finish(); up?.cancel(); }
+      if (!t9) { t9 = t; d.classList.add('hit'); up?.finish(); up?.cancel(); Snd.say('sparkle', 1.35); }
       const s = (t - t9) / 1e3, L = 1.5; g.clearRect(0, 0, W, H); if (s > L) { cv.remove(); return; }
       for (const p of ps) { const x = p.x + p.vx * s, y = p.y + p.vy * s + .5 * far * 2.5 * s * s; if (y - p.h > H) continue; const z = Math.max(.1, 1 + p.z * s * 1.6); g.save(); g.globalAlpha = Math.max(0, Math.min(1, (L - s) * 1.7)); g.translate(x, y); g.rotate(p.va * s); g.scale(z * Math.cos(p.vf * s), z); g.drawImage(p.c, -p.w / 2, -p.h / 2, p.w, p.h); g.restore(); }
       requestAnimationFrame(step);
@@ -194,19 +208,38 @@ const Arr = {
 };
 A.arv = (e, m) => { const x = MARKS.find(k => k.m === +m); if (x && altitude() >= x.m) Arr.show(x.m - 1, x.m); };          // 部屋の「のぼってきた空」から、もう一度見る
 
-// ---- タイトル画面 ----
-// ひらいたときに出す。タイマーが動いているときと、30分以内にひらきなおしたときは出さない
+// ---- ロゴとタイトル画面 ----
+// ひらいたときに出す（ロゴ→タイトル）。タイマーが動いているときと、30分以内にひらきなおしたときは出さない
 const IKEY = 'study-fuwari-in';
+// ロゴの文字（Noto Serif JP の字の形を、線にしたもの。どの端末でも同じに見える）
+const GRP = `<svg viewBox="39 -814 7874 1077" aria-hidden="true"><path d="M43 0V-33L200 -49H244L403 -33V0ZM134 0Q136 -86 136 -173Q137 -260 137 -349V-394Q137 -483 136 -570Q136 -657 134 -744H296Q294 -658 294 -570Q293 -481 293 -389V-360Q293 -265 294 -176Q294 -87 296 0ZM215 -361V-397H465V-361ZM452 -254 437 -365V-395L452 -503H500V-254ZM43 -710V-744H215V-696H200ZM560 -548 507 -743 586 -705H215V-744H615V-548ZM885 17Q811 17 768 -29Q726 -75 727 -188L730 -501L761 -478L658 -497V-524L869 -551L882 -541L876 -391V-176Q876 -113 898 -88Q920 -64 959 -64Q1001 -64 1038 -90Q1074 -117 1102 -157L1138 -103H1085Q1048 -51 998 -17Q949 17 885 17ZM1076 13 1071 -108V-111L1074 -484L1005 -497V-519L1213 -551L1224 -541L1220 -391V-35L1286 -29V1ZM1539 3 1346 -541H1498L1630 -116L1615 -115L1619 -127L1756 -541H1830L1977 -115H1959L1963 -126L2087 -541H2134L1948 3H1884L1732 -443H1763L1755 -423L1602 3ZM1307 -511V-541H1592V-511L1461 -499H1411ZM1670 -511V-541H1924V-511L1817 -499H1778ZM1989 -511V-541H2194V-511L2109 -499H2092ZM2374 17Q2311 17 2270 -19Q2229 -55 2229 -118Q2229 -163 2248 -196Q2267 -229 2313 -254Q2359 -280 2437 -302Q2476 -313 2526 -326Q2577 -339 2617 -349V-323Q2577 -313 2537 -302Q2497 -291 2473 -282Q2421 -260 2394 -226Q2366 -191 2366 -138Q2366 -93 2388 -70Q2409 -48 2445 -48Q2459 -48 2476 -55Q2494 -62 2518 -81Q2541 -100 2573 -136L2590 -81H2552Q2524 -50 2499 -28Q2474 -6 2444 6Q2415 17 2374 17ZM2657 16Q2603 16 2576 -14Q2548 -43 2540 -92V-95V-387Q2540 -440 2530 -470Q2521 -499 2498 -511Q2476 -523 2438 -523Q2413 -523 2386 -518Q2360 -512 2323 -498L2390 -523L2381 -446Q2379 -398 2358 -378Q2338 -359 2311 -359Q2259 -359 2246 -408Q2254 -477 2316 -517Q2378 -557 2489 -557Q2593 -557 2639 -510Q2685 -463 2685 -357V-91Q2685 -60 2693 -48Q2701 -35 2716 -35Q2728 -35 2738 -43Q2748 -51 2761 -71L2779 -58Q2760 -19 2731 -2Q2702 16 2657 16ZM2828 0V-30L2935 -42H3033L3143 -30V0ZM2896 0Q2897 -26 2898 -68Q2898 -110 2898 -156Q2899 -202 2899 -236V-316Q2899 -366 2898 -398Q2898 -429 2896 -465L2820 -473V-497L3027 -556L3040 -547L3048 -404V-403V-236Q3048 -202 3048 -156Q3049 -110 3050 -68Q3050 -26 3051 0ZM3048 -321 3012 -383H3041Q3055 -440 3082 -479Q3109 -518 3142 -538Q3175 -557 3207 -557Q3242 -557 3268 -541Q3294 -525 3301 -484Q3300 -452 3284 -430Q3267 -407 3231 -407Q3205 -407 3186 -422Q3166 -437 3147 -464L3124 -491L3158 -485Q3118 -461 3092 -423Q3065 -385 3048 -321ZM3356 0V-30L3462 -41H3532L3640 -30V0ZM3423 0Q3424 -26 3424 -68Q3425 -110 3426 -156Q3426 -202 3426 -236V-313Q3426 -363 3426 -398Q3425 -433 3423 -468L3347 -475V-500L3566 -556L3578 -547L3575 -390V-236Q3575 -202 3576 -156Q3576 -110 3577 -68Q3578 -26 3579 0ZM3496 -655Q3463 -655 3439 -676Q3415 -698 3415 -733Q3415 -767 3439 -788Q3463 -810 3496 -810Q3530 -810 3554 -788Q3577 -767 3577 -733Q3577 -698 3554 -676Q3530 -655 3496 -655ZM3720 0V-30L3825 -41H3896L4003 -30V0ZM3788 0Q3789 -26 3790 -68Q3790 -110 3790 -156Q3791 -202 3791 -236V-316Q3791 -365 3790 -397Q3790 -429 3788 -465L3712 -473V-497L3919 -556L3932 -547L3940 -435V-432V-236Q3940 -202 3940 -156Q3941 -110 3942 -68Q3942 -26 3943 0ZM4067 0V-30L4170 -41H4240L4349 -30V0ZM4133 0Q4134 -26 4134 -68Q4135 -109 4136 -155Q4136 -201 4136 -236V-376Q4136 -437 4118 -462Q4099 -486 4063 -486Q4033 -486 3990 -462Q3947 -438 3904 -386L3900 -431H3916Q3973 -504 4023 -530Q4073 -557 4127 -557Q4197 -557 4240 -510Q4284 -464 4284 -365V-236Q4284 -201 4284 -155Q4285 -109 4286 -68Q4287 -26 4288 0ZM5092 19Q4975 19 4886 -28Q4798 -76 4748 -164Q4699 -252 4699 -374Q4699 -494 4750 -581Q4800 -668 4890 -716Q4980 -763 5098 -763Q5164 -763 5216 -749Q5269 -735 5315 -709L5312 -529H5253L5197 -736L5275 -707V-665Q5234 -698 5198 -712Q5163 -726 5118 -726Q5046 -726 4988 -687Q4930 -648 4896 -569Q4863 -490 4863 -372Q4863 -262 4896 -182Q4928 -103 4984 -60Q5039 -18 5109 -18Q5144 -18 5176 -25Q5208 -32 5239 -44L5187 -14V-100Q5187 -167 5186 -232Q5185 -296 5183 -364H5338Q5337 -300 5336 -234Q5334 -169 5334 -96V-46Q5276 -12 5219 4Q5162 19 5092 19ZM5076 -331V-364H5400V-331L5277 -315H5215ZM5464 0V-30L5571 -42H5669L5779 -30V0ZM5532 0Q5533 -26 5534 -68Q5534 -110 5534 -156Q5535 -202 5535 -236V-316Q5535 -366 5534 -398Q5534 -429 5532 -465L5456 -473V-497L5663 -556L5676 -547L5684 -404V-403V-236Q5684 -202 5684 -156Q5685 -110 5686 -68Q5686 -26 5687 0ZM5684 -321 5648 -383H5677Q5691 -440 5718 -479Q5745 -518 5778 -538Q5811 -557 5843 -557Q5878 -557 5904 -541Q5930 -525 5937 -484Q5936 -452 5920 -430Q5903 -407 5867 -407Q5841 -407 5822 -422Q5802 -437 5783 -464L5760 -491L5794 -485Q5754 -461 5728 -423Q5701 -385 5684 -321ZM6247 17Q6165 17 6102 -18Q6040 -54 6005 -120Q5970 -185 5970 -273Q5970 -362 6008 -426Q6045 -489 6108 -523Q6172 -557 6247 -557Q6324 -557 6387 -524Q6450 -490 6488 -426Q6526 -363 6526 -273Q6526 -184 6490 -119Q6455 -54 6392 -18Q6330 17 6247 17ZM6247 -18Q6305 -18 6336 -80Q6367 -143 6367 -271Q6367 -400 6336 -462Q6305 -523 6247 -523Q6191 -523 6160 -462Q6128 -400 6128 -271Q6128 -143 6160 -80Q6191 -18 6247 -18ZM6831 17Q6757 17 6714 -29Q6672 -75 6673 -188L6676 -501L6707 -478L6604 -497V-524L6815 -551L6828 -541L6822 -391V-176Q6822 -113 6844 -88Q6866 -64 6905 -64Q6947 -64 6984 -90Q7020 -117 7048 -157L7084 -103H7031Q6994 -51 6944 -17Q6895 17 6831 17ZM7022 13 7017 -108V-111L7020 -484L6951 -497V-519L7159 -551L7170 -541L7166 -391V-35L7232 -29V1ZM7302 259V230L7410 220H7501L7603 230V259ZM7371 259Q7372 215 7372 172Q7373 128 7374 86Q7374 45 7374 10V-314Q7374 -364 7374 -396Q7373 -429 7371 -465L7295 -473V-497L7499 -556L7512 -546L7521 -467L7523 -462V-75L7521 -61V10Q7521 44 7522 86Q7522 127 7522 171Q7523 215 7524 259ZM7669 17Q7620 17 7577 -7Q7534 -31 7498 -84H7486L7506 -96Q7531 -69 7556 -60Q7581 -50 7614 -50Q7654 -50 7684 -71Q7715 -92 7732 -141Q7750 -190 7750 -273Q7750 -393 7715 -442Q7680 -492 7620 -492Q7590 -492 7562 -480Q7534 -468 7498 -427L7483 -441H7490Q7528 -502 7580 -530Q7632 -557 7691 -557Q7753 -557 7802 -524Q7851 -492 7880 -428Q7909 -365 7909 -274Q7909 -184 7876 -119Q7844 -54 7790 -18Q7735 17 7669 17Z"/></svg>`;
 const Ttl = {
-  on: 0, p: Promise.resolve(), ok: null,
+  on: 0, lg: 0, p: Promise.resolve(), ok: null,
   need(st) { if (st || T.run || X?.run) return false; try { return !(Date.now() - (+sessionStorage.getItem(IKEY) || 0) < 18e5); } catch (e) { return true; } },
   mark() { if (!Ttl.on) try { sessionStorage.setItem(IKEY, Date.now()); } catch (e) { } },
-  open() {
-    if (this.on) return this.p; let d = $('#ttl'); if (!d) { d = document.createElement('dialog'); d.id = 'ttl'; d.setAttribute('aria-labelledby', 'ttN'); document.body.append(d); d.addEventListener('cancel', e => e.preventDefault()); d.addEventListener('keydown', noEsc); d.addEventListener('close', () => { if (this.on && !this.go) this.end(); }); }
-    this.on = 1; this.go = 0; this.p = new Promise(r => { this.ok = r; }); const t = skyOf(new Date().getHours()), nt = t === 'night', [a, b] = SKY[t], cc = nt ? '#8fa9dc' : t === 'pm' ? '#ffe9dc' : '#fff', cs = nt ? '#6a86c4' : t === 'pm' ? '#f3b9a4' : '#cfe6fa', cl = (n, s, o) => `<svg class="ttc" viewBox="-85 -50 170 80" style="--y:${n[0]}%;--w:${n[1]}px;--t:${n[2]}s;--b:${n[3]}s;opacity:${o}">${cloud(0, 0, 1, 1, cc, cs)}</svg>`;
-    d.className = nt ? 'nt' : ''; d.innerHTML = `<div class="ttb" style="background:linear-gradient(${a},${b})">${nt ? `<svg viewBox="0 0 800 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${stars(110, 5, 520)}</svg>` : ''}${[[[8, 150, 70, -12], 1, .8], [[25, 100, 95, -60], 1, .6], [[50, 190, 80, -44], 1, .75], [[68, 120, 110, -20], 1, .6]].map(x => cl(...x)).join('')}<svg class="ttg" viewBox="0 0 800 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${[[60, 88, 1.7], [215, 104, 1.8], [390, 86, 1.7], [560, 106, 1.8], [735, 88, 1.7]].map(([x, y, s]) => cloud(x, y, s, 1, cc, cs)).join('')}<path d="M0 116h800v34H0z" fill="${cs}"/></svg></div>
-      <div class="ttw"><h1 id="ttN" aria-label="StudyFuwari">${['Study', 'Fuwari'].map((w, k) => `<span aria-hidden="true">${[...w].map((c, i) => `<i style="--i:${i + k * 5}">${c}</i>`).join('')}</span>`).join('')}</h1><p class="ttv">Ver Beta（${NEWS}）</p><div class="ttf">${fuwa('smile', 'fl')}</div><div id="ttA"></div></div><div id="ttS"></div>`;
-    this.h = ''; this.draw(); d.showModal(); $('#ttA .pri', d)?.focus({ preventScroll: true }); Ld.get(); Snd.load('tap'); return this.p;
+  // lg：先にロゴを出すか（「タイトルにもどる」では出さない）
+  open(lg) {
+    if (this.on) return this.p; let d = $('#ttl'); if (!d) { d = document.createElement('dialog'); d.id = 'ttl'; document.body.append(d); d.addEventListener('cancel', e => e.preventDefault()); d.addEventListener('keydown', e => { noEsc(e); if (this.lg && ['Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); this.skip(); } }); d.addEventListener('click', () => { if (this.lg) this.skip(); }); d.addEventListener('close', () => { if (this.on && !this.go) this.end(); }); }
+    this.on = 1; this.go = 0; this.p = new Promise(r => { this.ok = r; }); Snd.pos.title = 0; Ld.get(); ['tap', 'ok', ...(Snd.o.bgm && !navigator.connection?.saveData ? ['title'] : [])].forEach(k => Snd.load(k));
+    if (lg) this.logo(d); else this.body(d); d.showModal(); if (!lg) this.foc(d); return this.p;
+  },
+  // ロゴ：フェードインして、さわるとフェードアウト。3秒さわらなければ、自動でタイトルへ
+  logo(d) {
+    this.lg = 1; d.className = 'lg'; d.setAttribute('aria-label', 'Fuwarin Group'); d.innerHTML = `<div class="lgm" role="img" aria-label="Fuwarin Group"><img src="img/group.webp" alt="" width="719" height="752">${GRP}</div>`;
+    const m = d.firstChild; Promise.race([$('img', m).decode().catch(() => { }), naps(1500)]).then(() => requestAnimationFrame(() => { if (this.lg !== 1) return; m.classList.add('in'); this.lz = setTimeout(() => this.skip(), 900 + 3000); }));
+  },
+  skip() {
+    if (this.lg !== 1) return; this.lg = 2; clearTimeout(this.lz); const d = $('#ttl'), m = $('.lgm', d); m?.classList.add('out'); m?.classList.remove('in');
+    setTimeout(() => { if (!this.on || this.lg !== 2) return; this.lg = 0; this.body(d, ' fw'); this.foc(d); }, 650);
+  },
+  foc(d) { $('#ttA .pri', d)?.focus({ preventScroll: true }); },
+  body(d, cls = '') {
+    const t = skyOf(new Date().getHours()), nt = t === 'night', [a, b] = SKY[t], cc = nt ? '#8fa9dc' : t === 'pm' ? '#ffe9dc' : '#fff', cs = nt ? '#6a86c4' : t === 'pm' ? '#f3b9a4' : '#cfe6fa', cl = (n, s, o) => `<svg class="ttc" viewBox="-85 -50 170 80" style="--y:${n[0]}%;--w:${n[1]}px;--t:${n[2]}s;--b:${n[3]}s;opacity:${o}">${cloud(0, 0, 1, 1, cc, cs)}</svg>`;
+    d.className = (nt ? 'nt' : '') + cls; d.setAttribute('aria-label', 'StudyFuwari'); d.innerHTML = `<div class="ttb" style="background:linear-gradient(${a},${b})">${nt ? `<svg viewBox="0 0 800 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${stars(110, 5, 520)}</svg>` : ''}${[[[8, 150, 70, -12], 1, .8], [[25, 100, 95, -60], 1, .6], [[50, 190, 80, -44], 1, .75], [[68, 120, 110, -20], 1, .6]].map(x => cl(...x)).join('')}<svg class="ttg" viewBox="0 0 800 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${[[60, 88, 1.7], [215, 104, 1.8], [390, 86, 1.7], [560, 106, 1.8], [735, 88, 1.7]].map(([x, y, s]) => cloud(x, y, s, 1, cc, cs)).join('')}<path d="M0 116h800v34H0z" fill="${cs}"/></svg></div>
+      <div class="ttw"><h1 id="ttN" aria-label="StudyFuwari">${['Study', 'Fuwari'].map((w, k) => `<span aria-hidden="true">${[...w].map((c, i) => `<i style="--i:${i + k * 5}">${c}</i>`).join('')}</span>`).join('')}</h1><p class="ttv">Ver Beta（${NEWS}）</p><div class="ttf">${fuwa('smile', 'fl')}</div><div id="ttA"></div></div><div id="ttS"></div><i class="flh"></i>`;
+    this.h = ''; this.draw(); Snd.sync();
+    // ふだんは、最初にさわるまで音を出せない。ブラウザがゆるしていれば、さわる前から曲が流れる
+    if (Snd.o.bgm && !Snd.on) Amb.ctx()?.resume().then(() => { Snd.on = 1; Snd.sync(); }).catch(() => { });
   },
   draw() {
     const e = $('#ttA'); if (!e) return; const p = P(), y = p.done, s = Store.status, ac = !WEB && s !== 'local' && s !== 'memory';
@@ -214,8 +247,8 @@ const Ttl = {
       : `${btn('ttin', ac ? 'はじめる' : 'ゲストログイン', 'play', 'pri big')}<small>${ac ? '記録は、あなたのClaudeアカウントに保存します' : '登録なしで、すぐに使えます。<br>記録はこの端末の中だけに保存します'}</small>`;
     if (h !== this.h) { this.h = h; e.innerHTML = h; } const o = sndAll(); $('#ttS').innerHTML = `<button type="button" class="btn" data-a="sndall" aria-pressed="${!!o}">${ic('sound')}<span>音 ${o ? 'オン' : 'オフ'}</span></button>`;
   },
-  end() { const d = $('#ttl'); this.on = 0; if (d?.open) d.close(); if (d) d.innerHTML = ''; this.mark(); this.ok?.(); }
+  end() { const d = $('#ttl'); this.on = this.lg = 0; setTimeout(() => { if (!this.on) { delete Snd.b.title; delete Snd.q.title; } }, 4000); if (d?.open) d.close(); if (d) d.innerHTML = ''; this.mark(); this.ok?.(); }
 };
-A.ttin = async () => { if (!Ttl.on || Ttl.go) return; Ttl.go = 1; await ldShow('じゅんびしています…', 2600); scrollTo(0, 0); Ttl.end(); Stg.close(); };
+A.ttin = async () => { if (!Ttl.on || Ttl.go) return; Ttl.go = 1; Snd.sync(); await ldShow('じゅんびしています…', 2600); scrollTo(0, 0); Ttl.end(); Stg.close(); if (P().done && hsay) Snd.say(hsay.f, .5); };
 A.totitle = () => { closeSheet(); go('home'); Ttl.open(); };
 addEventListener('pagehide', Ttl.mark); document.addEventListener('visibilitychange', () => { if (document.hidden) Ttl.mark(); });

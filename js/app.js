@@ -34,10 +34,10 @@ A.f3x = () => setP({ f3: 1 });
 const countdown = () => { const p = P(), e = nextExam(), s = nextTest(); if (s && (p.aim === 'test' || !e)) return { a: 'sheet:test', t: s.l, d: s.d, s: `${mdw(s.date)}から` }; if (e) return { a: 'go:school', t: e.n.replace(/^.{2,3}[都道府県]立/, '').replace('高等学校', '高校'), d: e.d, s: `${e.l}・${md(e.date)}` }; return p.aim === 'test' ? { a: 'sheet:test', no: 'テストの日' } : { a: 'go:school', no: '志望校' }; };
 const homeBooks = () => { const f = plan.f; plan.f = ''; const r = bookRows(today()); plan.f = f; return r; };
 // 新しくなったことの案内（1つの版につき1回だけホームに出す）
-const NEWS = '2.0.0';
-SH.news = () => { if (!Store.demo && P().nw !== NEWS) setP({ nw: NEWS }); return { title: '新しくなったこと', html: `<ul class="nws">${[['cloud', 'タイトル画面とゲストログイン', 'ひらくと、タイトル画面から始まるようになりました。登録なしの「ゲストログイン」で、すぐに使えます。次からは「つづきから」です。', 'totitle', 'タイトルを見る'], ['hanger', 'フワリンの着がえ', '品をえらんで「着替える」をおすと、買うかどうかをきいてから、着がえが始まります。新しいすがたのおひろめもあります。', 'go:room', 'フワリンの部屋へ'], ['flag', '到着のカットイン', '東京タワーや東京スカイツリーなど、目じるしの高さまでのぼると、空がガラスのように割れて、新しい場所に到着します。着いた場所は、部屋の「のぼってきた空」で何度でも見られます。', 'go:room', '「のぼってきた空」へ'], ['sound', 'BGMとタップ音', 'BGMと、ボタンをおしたときの音がつきました。集中しているあいだは、BGMが止まります。「集中できる音」で「カフェ」をえらぶと、勉強中も流せます。', 'go:config', '音の設定へ'], ['play', '新しいロード画面', '着がえや、時間のかかる読みこみのときに、フワリンのロード画面が出ます。', 'go:learn', '問題へ']].map(([i, t, d, a, w]) => `<li>${ic(i)}<div><b>${t}</b><p>${d}</p><button type="button" class="lk" data-a="${a}">${w}</button></div></li>`).join('')}</ul>` }; };
+const NEWS = '2.0.5';
+SH.news = () => { if (!Store.demo && P().nw !== NEWS) setP({ nw: NEWS }); return { title: '新しくなったこと', html: `<ul class="nws">${[['cloud', 'ロゴとタイトルの曲', 'ひらくと、はじめに「Fuwarin Group」のロゴが出ます。タップするか、3秒たつと、タイトル画面へ。タイトル画面には、専用の曲がつきました。', 'totitle', 'タイトルを見る'], ['chat', 'フワリンの声', 'フワリンが、しゃべるようになりました。ふつうの声・なやんでいる声・うれしい声の3つです。ホームや部屋でさわったとき、ヒントを見たとき、問題が終わったときなどに聞けます。集中しているあいだは、しずかにしています。', 'go:home', 'ホームで、フワリンをさわる'], ['check', '決定の音', '「はじめる」「答える」「保存」「購入」など、決めるボタンをおしたときの音が、ふつうのタップ音とべつになりました。', '', ''], ['sound', '音の設定', 'BGM・タップ音・フワリンの声は、設定の「音」で1つずつ止められます。タイトル画面の右上のボタンなら、まとめて止められます。', 'go:config', '音の設定へ']].map(([i, t, d, a, w]) => `<li>${ic(i)}<div><b>${t}</b><p>${d}</p>${a ? `<button type="button" class="lk" data-a="${a}">${w}</button>` : ''}</div></li>`).join('')}</ul>` }; };
 A.newsX = () => setP({ nw: NEWS });
-A.hsay = () => { hsay = talk(); draw(); };
+A.hsay = () => { hsay = talk(); draw(); Snd.say(hsay.f); };
 SH.reinfo = () => ({ title: 'ふり分けた予定', html: `<p>大切なものから順に、1日の上限をこえない日へ入れました。</p>${moveList(autoReflow.info.mv.filter(m => M.tasks.has(m.id)))}<p class="mut">自動のふり分けは、設定で止められます。</p>` });
 A.reundo = () => { autoReflow.info.undo(); autoReflow.info = null; draw(); toast('元の日に戻しました'); };
 
@@ -88,7 +88,7 @@ V.room = {
     <h2>のぼってきた空</h2><p class="mut">勉強1分で10m。いまの高度は<b>${altTxt(al)}</b>です。</p><ol class="lad">${[...MARKS].reverse().map(m => `<li class="${al >= m.m ? 'on' : ''}${nextMark(al) === m ? ' nx' : ''}"><b>${altTxt(m.m)}</b><span>${m.n}</span>${al >= m.m && m.m ? `<button type="button" class="lk" data-a="arv:${m.m}" aria-label="${m.n}に到着したところを見る">到着を見る</button>` : `<small>${al >= m.m ? '到着' : `あと${far((m.m - al) / 10)}`}</small>`}${al >= m.m ? hana('mini') : ''}</li>`).join('')}</ol>`;
   }
 };
-A.rk = (e, k) => { rm.k = k; rm.s = ''; draw(); }; V.room.init = () => { Snd.load('change'); Snd.load('glass'); Ld.get(); }; V.room.leave = () => { rm.s = ''; }; A.rmsay = () => { rm.msg = talk(); draw(); };
+A.rk = (e, k) => { rm.k = k; rm.s = ''; draw(); }; V.room.init = () => { Snd.load('change'); Snd.load('glass'); Ld.get(); }; V.room.leave = () => { rm.s = ''; }; A.rmsay = () => { rm.msg = talk(); draw(); Snd.say(rm.msg.f); };
 // えらんだ品と、次にすることのボタン。買う・着がえる流れは stage.js
 const wbar = (i, po) => {
   const o = itOwn(i), on = itOn(i), w = isWear(i), lk = itLock(i), no = !o && po < i.p;
@@ -176,7 +176,7 @@ async function boot(st) {
   $('#sheet').addEventListener('close', () => { if ($('#sheet').open) return; sheet = null; if (P().done) tu = null; document.body.append(toastEl); if (!P().done && !Store.demo) setTimeout(() => { if (!P().done && !Store.demo && !$('#sheet').open) openSheet('hello'); }, 0); });
   $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet' && P().done) closeSheet(); });
   Store.onChange(c => { if (c === 'me' && P().done && sheet?.[0] === 'hello' && !tu?.re) closeSheet(); redraw(); if (Ttl.on && c === 'me') Ttl.draw(); });
-  const v = location.hash.slice(1); view = V[v] && v !== 'note' ? v : 'home'; draw(); pill(); if (!Arr.q) Arr.base(); if (Ttl.need(st)) Ttl.open(); document.body.classList.add('on');
+  const v = location.hash.slice(1); view = V[v] && v !== 'note' ? v : 'home'; draw(); pill(); if (!Arr.q) Arr.base(); if (Ttl.need(st)) Ttl.open(1); document.body.classList.add('on');
   // 向きを変えたとき。幅が変わったときだけ（キーボードが出ただけでは描きなおさない）
   let ww = innerWidth, wt; addEventListener('resize', () => { if (innerWidth === ww) return; ww = innerWidth; clearTimeout(wt); wt = setTimeout(() => { setTablet(); if (!document.activeElement?.matches('#view input, #view textarea, #view select')) redraw(); }, 150); });
   addEventListener('hashchange', () => { const h = location.hash.slice(1); if (V[h] && h !== view) go(h); });
