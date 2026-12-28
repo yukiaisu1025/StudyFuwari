@@ -3,7 +3,7 @@ const shr = { size: 'post', d: '', ex: true, sch: false, msg: '' };
 const SIZES = { post: [1080, 1350], story: [1080, 1920], sq: [1080, 1080] };
 const imgOf = async src => { let u = src; if (!src.startsWith('data:')) { const r = await fetch(src); u = URL.createObjectURL(await r.blob()); } const i = new Image(); await new Promise((ok, ng) => { i.onload = ok; i.onerror = ng; i.src = u; }); return i; };
 const svgImg = s => imgOf('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"')));
-const comment = d => { const m = dayMin(d), g = goalOf(d), s = streak(); return !m ? 'きょうは、心と体のメンテナンスの日！' : m >= g && g ? '目標達成！ はなまるです。' : s >= 3 ? `${s}日つづいてるよ。すごい！` : m >= 60 ? 'しっかりがんばったね。えらい！' : '小さな一歩が、いちばん強い。'; };
+const comment = d => { const m = dayMin(d), g = goalOf(d), s = streak(); return fwa(!m ? 'きょうは、心と体のメンテナンスの日！' : m >= g && g ? '目標達成！ はなまるだよ。' : s >= 3 ? `${s}日つづいてるよ。すごい！` : m >= 60 ? 'しっかりがんばったね。えらい！' : '小さな一歩が、いちばん強い。'); };
 async function card(cv) {
   const [W, H] = SIZES[shr.size], d = shr.d || today(), x = cv.getContext('2d'); cv.width = W; cv.height = H; const FN = '"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif', f = (w, s) => x.font = `${w} ${s}px ${FN}`;
   try { await Promise.all([document.fonts.load('900 80px "Zen Maru Gothic"', '勉強時間0123'), document.fonts.load('700 40px "Zen Maru Gothic"', shr.msg + '科目')]); } catch (e) { }
@@ -13,7 +13,7 @@ async function card(cv) {
   // フワリン
   const mn = dayMin(d), fs = shr.size === 'sq' ? 340 : 430, fx = W - fs - 40, fy = top - fs * .84, fw = await imgOf(face(mn >= goalOf(d) && mn ? 'sparkle' : mn ? 'smile' : 'shy')); x.drawImage(fw, fx, fy, fs, fs); const w = wearSvg(); if (w) x.drawImage(await svgImg(w.replace('<svg', '<svg width="400" height="400"')), fx, fy, fs, fs);
   // ふきだし
-  const msg = shr.msg || comment(d), bw = W - fs - 100, bx = 50, L = []; f(700, 40); let l = ''; for (const c of msg) { if (x.measureText(l + c).width > bw - 80) { L.push(l); l = c; } else l += c; } L.push(l); const bh = L.length * 58 + 60, by = Math.max(70, fy + fs * .42 - bh / 2);
+  const msg = shr.msg || comment(d), bw = W - fs - 100, bx = 50, L = []; f(700, 40); let l = ''; for (const c of msg) { if (!'、。！？」…'.includes(c) && x.measureText(l + c).width > bw - 80) { L.push(l); l = c; } else l += c; } L.push(l); const bh = L.length * 58 + 60, by = Math.max(70, fy + fs * .42 - bh / 2);
   x.fillStyle = '#fff'; x.beginPath(); x.roundRect(bx, by, bw, bh, 40); x.moveTo(bx + bw - 6, by + bh / 2 - 22); x.lineTo(bx + bw + 38, by + bh / 2 + 10); x.lineTo(bx + bw - 6, by + bh / 2 + 24); x.fill(); x.fillStyle = '#11284a'; x.textBaseline = 'middle'; L.forEach((s, i) => x.fillText(s, bx + 40, by + 60 + i * 58));
   // 時間
   let y = top + (shr.size === 'story' ? 130 : shr.size === 'sq' ? 70 : 84); x.fillStyle = '#4c6284'; f(700, 38); x.fillText(`${mdw(d)}の勉強時間`, 70, y); y += shr.size === 'sq' ? 90 : 112; x.fillStyle = '#11284a'; const h = Math.floor(mn / 60), big = shr.size === 'sq' ? 120 : 150; let cx = 66; const put = (n, u) => { f(900, big); x.fillText(n, cx, y); cx += x.measureText(n).width + 10; f(900, 52); x.fillText(u, cx, y + big * .22); cx += x.measureText(u).width + 22; }; if (h) put(String(h), '時間'); if (mn % 60 || !h) put(String(mn % 60), '分');

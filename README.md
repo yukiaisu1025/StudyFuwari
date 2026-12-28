@@ -67,7 +67,7 @@ HTML・CSS・JavaScriptだけでできていて、組み立ての作業はいり
 | `js/timer.js` `js/exam.js` `js/sound.js` `js/share.js` | タイマー、本番タイマー、集中できる音、カード画像 |
 | `js/schools.js` `js/past.js` | 志望校と模試、過去問 |
 | `js/stage.js` | ロゴとタイトル画面、BGMとタップ音、フワリンの声、着がえ、到着のカットイン、ロード画面の動画 |
-| `js/fuwarin.js` `js/acc.js` | フワリン、空、部屋、着せかえ、セリフ |
+| `js/fuwarin.js` `js/acc.js` | フワリン、空、部屋、着せかえ、セリフ（フワリンのことばは `fwa()` を通すと「ふわぁ、、」で始まる） |
 | `js/ai.js` | 記録からのアドバイスと、AIへの相談文 |
 | `js/sg/` | 問題と解説のデータ（同じ作者のアプリ Study Go から `tools/make-sg.mjs` で作ったもの。手で直さない） |
 | `data/schools.json` | 学校の一覧（出典は `data/README.md`） |

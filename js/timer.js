@@ -72,7 +72,7 @@ V.timer = {
       <div id="dig" class="dig" role="timer" aria-label="${pomo ? 'のこり時間' : '経過時間'}">${shown()}</div>
       <div class="tct">${idle ? btn('trun', foc ? 'はじめる' : '休けいする', 'play', 'big') : T.run ? btn('tpause', '一時停止', 'pause', 'big') : btn('trun', 'つづける', 'play', 'big')}${idle ? (foc ? '' : btn('tskip', '休けいをとばす', 'right', 'gh')) : pomo && !foc ? btn('tskip', 'とばす', 'right', 'gh') : btn('tstop', pomo ? 'ここまでにする' : '終わって記録', 'stop', 'gh')}</div>${gone >= 1 && gone <= 180 ? `<button type="button" class="lk tbk" data-a="tback">とじていた${hm(gone)}も入れて、つづける</button>` : ''}</div>
       <div class="climb"><span class="gain" id="gain">${gainTxt()}</span>${fuwa(st === 'break' ? 'sleepy' : tsay[0])}</div>
-      <p class="tsay" data-a="tsay">${esc(tsay[1])}</p></section>
+      <p class="tsay" data-a="tsay">${esc(fwa(tsay[1]))}</p></section>
     <div class="body">${pomo ? `<div class="dots" aria-label="今日のポモドーロ">${[0, 1, 2, 3].map(i => `<span class="${i < (T.phase === 'long' ? 4 : T.round % 4) ? 'on' : ''}">${hana()}</span>`).join('')}<small>4回で長めの休けい</small></div>` : ''}
     <div class="two"><div><h2>科目</h2><div class="pick" id="tsj">${P().subjects.map(s => `<button type="button" data-a="tsj:${s.id}" style="--c:${esc(s.c)}" aria-pressed="${s.id === T.sj}"><span>${esc(s.name)}</span></button>`).join('')}</div>
       ${td.length ? `<label class="fd"><span>今日の予定からえらぶ</span><select id="ttask" data-c="ttask">${opt([['', 'えらばない'], ...td.map(t => [t.id, `${subj(t.sj).name}：${t.title}`])], T.task)}</select></label>` : ''}

@@ -37,8 +37,8 @@ const seg = (name, cur, opts) => `<div class="seg" role="group">${opts.map(([v, 
 const opt = (list, cur) => list.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(cur ?? '') ? ' selected' : ''}>${esc(t)}</option>`).join('');
 const field = (label, inner, hint = '') => `<label class="fd"><span>${label}</span>${inner}${hint ? `<small>${hint}</small>` : ''}</label>`;
 const rowBtn = (a, i, t, s, cls = '') => `<button type="button" class="rvrow pl ${cls}" data-a="${a}">${ic(i)}<span><b>${t}</b><small>${s}</small></span>${ic('right')}</button>`;
-const bubble = (f, t, cls = '') => `<div class="say ${cls}">${fuwa(f)}<p>${esc(t)}</p></div>`;
-const empty = (f, t, b = '') => `<div class="empty">${fuwa(f)}<p>${t}</p>${b}</div>`;
+const bubble = (f, t, cls = '') => `<div class="say ${cls}">${fuwa(f)}<p>${esc(fwa(t))}</p></div>`;
+const empty = (f, t, b = '') => `<div class="empty">${fuwa(f)}<p>${fwa(t).split('<br>').map(l => l.replace(/[^、。]+[、。]*/g, '<span>$&</span>')).join('<br>')}</p>${b}</div>`;     // せまい画面では「、」「。」で行をかえる
 
 // ひらくと出てくる部分。ひらいたかどうかは、描きなおしてもおぼえておく
 const FO = new Set(), fold = (k, t, s, html) => `<details class="fold" data-fo="${k}"${FO.has(k) ? ' open' : ''}><summary><span><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span></summary><div>${html}</div></details>`;

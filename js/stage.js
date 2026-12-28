@@ -115,7 +115,7 @@ const isWear = it => it.k.length > 1, itPic = it => `<span class="itp ${isWear(i
 const itOf = id => ITEMS.find(i => i.id === id), itOwn = it => it.p === 0 || Pet().own.includes(it.id), itOn = it => (isWear(it) ? Pet().wear : Pet().room)[it.k] === it.id, itLock = it => !itOwn(it) && !!it.alt && altitude() < it.alt;
 SH.buy = id => { const it = itOf(id), p = points(); if (!it || itOwn(it) || itLock(it) || p < it.p) return; return { title: '本当に購入しますか？', cls: 'buy', html: `<div class="byb">${itPic(it)}<h3>${it.name}</h3><p class="byp"><span>${p.toLocaleString()}<small>pt</small></span>${ic('right')}<b>${(p - it.p).toLocaleString()}<small>pt</small></b></p><p class="mut">${it.p}ポイントを使います。</p></div><div class="act c">${btn('close', 'やめる')}${btn('buy:' + id, '購入する', '', 'pri big')}</div>` }; };
 SH.bought = id => { const it = itOf(id), w = isWear(it); return { title: '購入しました！', cls: 'buy got', html: `<div class="byb">${itPic(it)}${hana('byh')}<h3>${it.name}</h3><p class="byq">${w ? '今着替えますか？' : '今かざりますか？'}</p></div><div class="act c">${btn('close', 'あとで')}${btn('dress:' + id, w ? '着替える' : 'かざる', '', 'pri big')}</div>` }; };
-A.buy = (e, id) => { const it = itOf(id); if (!it || itOwn(it) || itLock(it) || points() < it.p) { closeSheet(); return; } const pt = clone(Pet()); pt.own.push(id); pt.spent += it.p; Store.put('me', pt); rm.msg = { f: 'love', t: `わあ、${it.name}だ！ ありがとう。` }; Mo.sh = '+'; openSheet('bought', id); };
+A.buy = (e, id) => { const it = itOf(id); if (!it || itOwn(it) || itLock(it) || points() < it.p) { closeSheet(); return; } const pt = clone(Pet()); pt.own.push(id); pt.spent += it.p; Store.put('me', pt); rm.msg = { f: 'love', t: `${it.name}だ！ ありがとう。` }; Mo.sh = '+'; openSheet('bought', id); };
 // 「着替える」：まだ持っていない品は、先に買うかをきく
 A.wearit = (e, id) => { const it = itOf(id); if (!it || itOn(it)) return; if (itOwn(it)) A.dress(e, id); else openSheet('buy', id); };
 A.unwear = (e, id) => { const it = itOf(id), pt = clone(Pet()), w = isWear(it) ? pt.wear : pt.room; if (w[it.k] !== id || it.k === 'w' || it.k === 'f') return; delete w[it.k]; rm.msg = { f: 'smile', t: isWear(it) ? 'かるくなった！' : '部屋がすっきりしたね。' }; Store.put('me', pt); };
@@ -125,7 +125,7 @@ A.dress = async (e, id) => {
   (w ? pt.wear : pt.room)[it.k] = id; rm.msg = { f: 'sparkle', t: w ? 'どう、にあう？' : '部屋のふんいきが変わったね！' }; Store.put('me', pt);     // 先に着せておく（とちゅうでとじても、着がえは終わっている）
   await p; s?.stop(1.2); Snd.say('sparkle', .35);
   await new Promise(ok => {
-    Stg.open('rvl' + (w ? '' : ' rm'), `<i class="ray"></i><div class="rvf">${w ? fuwa('sparkle') : `<div class="room">${roomSvg()}${fuwa('sparkle')}</div>`}${spks(14)}</div><div class="rvt" role="status"><small>じゃーん！</small><b>${it.name}</b><p>${w ? 'どう、にあう？' : '部屋のふんいきが変わったね！'}</p>${btn('stgn', w ? 'にあう！' : 'いいね！', '', 'pri big')}</div><i class="flh"></i>`, ok, w ? '着がえたフワリン' : 'もようがえした部屋');
+    Stg.open('rvl' + (w ? '' : ' rm'), `<i class="ray"></i><div class="rvf">${w ? fuwa('sparkle') : `<div class="room">${roomSvg()}${fuwa('sparkle')}</div>`}${spks(14)}</div><div class="rvt" role="status"><small>じゃーん！</small><b>${it.name}</b><p>${fwa(w ? 'どう、にあう？' : '部屋のふんいきが変わったね！')}</p>${btn('stgn', w ? 'にあう！' : 'いいね！', '', 'pri big')}</div><i class="flh"></i>`, ok, w ? '着がえたフワリン' : 'もようがえした部屋');
   });
   Stg.close(); Snd.duck(0); if (view === 'room') scrollTo({ top: 0, behavior: Mo.calm ? 'auto' : 'smooth' });
 };
@@ -171,7 +171,7 @@ const Arr = {
     await new Promise(ok => {
       const d = Stg.open('arv' + (calm || !im ? ' hit still' : ''), `<div class="arn">${arScene(m.m)}</div><canvas aria-hidden="true"></canvas><i class="spd"></i><div class="arf">${fuwa('sparkle')}${spks(12, 40, 66)}</div>
         <div class="bnd"><div><small>高度 ${altTxt(m.m)}</small><b style="--fs:${fs}vw">${name.map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</b></div><em>到着！</em></div>
-        <div class="arb" role="status"><p><span class="vh">${m.n}に到着！</span>${[via.length && `${via.join('と、')}も通りすぎたよ。`, it.length && `部屋に「${it[0].name}」${it.length > 1 ? 'など' : ''}が登場！`].filter(Boolean).join('<br>') || (m.m >= 1e5 ? 'うわあ、宇宙だ！' : 'やったね！ ここまでのぼれたよ。')}</p>${btn('stgn', 'つづける', '', 'pri big')}</div><i class="flh"></i>`, ok, `${m.n}に到着`);
+        <div class="arb" role="status"><p><span class="vh">${m.n}に到着！</span>${fwa([via.length && `${via.join('と、')}も通りすぎたよ。`, it.length && `部屋に「${it[0].name}」${it.length > 1 ? 'など' : ''}が登場！`].filter(Boolean).join('<br>') || (m.m >= 1e5 ? '宇宙だ！' : 'やったね！ ここまでのぼれたよ。'))}</p>${btn('stgn', 'つづける', '', 'pri big')}</div><i class="flh"></i>`, ok, `${m.n}に到着`);
       if (!calm && im) this.crash(d, im, W, H); else { Snd.duck(1); Snd.say('sparkle', .3); }
     });
     this.on = 0; Stg.close(); Snd.duck(0); if (view === 'home' || view === 'room') redraw();

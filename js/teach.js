@@ -53,7 +53,7 @@ function tPaper(it, q) {
   const w = tWait(it), ng = !w && !it.fg;
   return `<div class="fwr${w ? '' : ' j'}">${w ? fuwa(TASK[qz.i % 4][0]) : ''}<div class="fwp${ng ? ' ng' : ''}"><small>なまえ<b>フワリン</b></small><p>${fm(withU(q, it.fw))}</p>${w ? '' : ng ? batu : hana()}</div></div>${w || it.done ? '' : it.hint ? bubble('question', hintT(it, q), 'sm') : bubble('surprise', 'あれ、ちがった？ じゃあ、正しい答えを教えて！', 'sm')}`;
 }
-const tFoot = () => `<p>${qz.i ? TASK[qz.i % 4][1] : 'フワリンの答案に、○か×をつけてね。'}</p><button type="button" class="btn tj" data-a="tj:1">${ic('maru')}<span>あってる</span></button><button type="button" class="btn tj" data-a="tj:0">${ic('x')}<span>ちがうよ</span></button>`;
+const tFoot = () => `<p>${qz.i ? fwa(TASK[qz.i % 4][1]) : 'フワリンの答案に、○か×をつけてね。'}</p><button type="button" class="btn tj" data-a="tj:1">${ic('maru')}<span>あってる</span></button><button type="button" class="btn tj" data-a="tj:0">${ic('x')}<span>ちがうよ</span></button>`;
 A.tj = (e, v) => {
   const it = qItem(), y = v === '1'; if (!it || !tWait(it)) return; it.j = 1;
   const o = it.m === 'ch' ? it.o.filter(c => c !== it.fw) : [];   // 「正しい・正しくない」のような2択は、×をつけたら答えが決まる
@@ -63,8 +63,8 @@ A.tj = (e, v) => {
 const agoT = d => { const n = d ? diffD(d, today()) : -1; return n < 0 ? 'このまえ' : n === 0 ? 'さっき' : n === 1 ? 'きのう' : `${n}日前`; };
 function tHead(it) {
   if (!it.fw) return null; const same = it.u === it.fw && !it.ok;
-  if (it.fg) return it.ok ? ['あってた！ ありがとう', ''] : ['じつは、あってたんだ', 'フワリンの答えが、正しい答えでした。'];
-  return it.ok ? ['よくわかったよ！', it.me ? `じつはこれ、<b>${agoT(it.wd)}のきみの答え</b>でした。もう、教えられるようになったね。` : ''] : same ? ['×をもらっちゃった…', it.me ? `${agoT(it.wd)}のきみも、同じ答えでした。ここがわかると、ぐっとのびるよ。` : 'フワリンの答えは、ちがっていました。'] : null;
+  if (it.fg) return it.ok ? [fwa('あってた！ ありがとう'), ''] : [fwa('じつは、あってたんだ'), 'フワリンの答えが、正しい答えでした。'];
+  return it.ok ? [fwa('よくわかったよ！'), it.me ? `じつはこれ、<b>${agoT(it.wd)}のきみの答え</b>でした。もう、教えられるようになったね。` : ''] : same ? [fwa('×をもらっちゃった…'), it.me ? `${agoT(it.wd)}のきみも、同じ答えでした。ここがわかると、ぐっとのびるよ。` : 'フワリンの答えは、ちがっていました。'] : null;
 }
 const tTip = it => { if (!it.fw || it.fg || !it.ok) return ''; const s = uOf(qsp(it.id)[0]).sj, o = tcOf(it.id) || {}, c = it.tp ?? o.c; return `<section class="kotu"><h2>フワリンに、コツを教える</h2><p class="mut">どこに気をつければいい？ 次にまよったとき、きみの言葉がヒントになって返ってきます。</p><div class="cs" role="group" aria-label="まちがいのもと">${CAUSE[s].map(x => `<button type="button" data-a="tcc:${x}" aria-pressed="${x === c}">${x}</button>`).join('')}</div><input id="tcT" data-q="tc" maxlength="60" value="${esc(it.tt ?? o.t ?? '')}" placeholder="例：${TEX[s]}" autocomplete="off" enterkeyhint="done" aria-label="コツを、ひとことで"></section>`; };
 
@@ -72,7 +72,7 @@ const tTip = it => { if (!it.fw || it.fg || !it.ok) return ''; const s = uOf(qsp
 const tcRow = x => { const u = uOf(qsp(x.id)[0]); return `<li><button type="button" data-a="uopen:${u.id}"><b>${esc(x.t || x.c)}</b><small>${esc(subj(u.sj).name)}・${esc(u.short)}${x.t && x.c ? `・${esc(x.c)}` : ''}</small>${ic('right')}</button></li>`; };
 function tEnd(z) {
   const m = z.it.filter(x => x.fw && !x.fg), ok = m.filter(x => x.ok).length, l = z.it.filter(x => x.tn && tcOf(x.id)).map(x => ({ id: x.id, ...tcOf(x.id) }));
-  return { top: `${fuwa(ok * 2 >= m.length ? 'love' : 'fight', 'fl')}<h2>${ok === m.length ? 'ぜんぶ教わったよ！' : 'ありがとう、先生！'}</h2><p>${m.length ? `まちがい${m.length}このうち、<b>${ok}こ</b>を教えました。` : `<b>${z.ok}問</b>できました。`}${z.grad ? `<br>${z.grad}問が卒業です。` : ''}</p>`,
+  return { top: `${fuwa(ok * 2 >= m.length ? 'love' : 'fight', 'fl')}<h2>${fwa(ok === m.length ? 'ぜんぶ教わったよ！' : 'ありがとう、先生！')}</h2><p>${m.length ? `まちがい${m.length}このうち、<b>${ok}こ</b>を教えました。` : `<b>${z.ok}問</b>できました。`}${z.grad ? `<br>${z.grad}問が卒業です。` : ''}</p>`,
     tips: l.length ? `<section><h2>今日教えたコツ</h2><ul class="rl">${l.map(tcRow).join('')}</ul><p class="mut">「復習」の「フワリンに教えたこと」から、いつでも見られます。</p></section>` : '' };
 }
 const tcFold = () => { const l = tcAll(), h = tcHabit(l).slice(0, 3); return l.length ? fold('tc', 'フワリンに教えたこと', `${l.length}こ・テストの前に見なおそう`, `${h.length ? `<p class="hab"><span>多かったまちがい</span>${h.map(([c, n]) => `<b>${esc(c)}<small>${n}回</small></b>`).join('')}</p>` : ''}<ul class="rl">${l.slice(0, 60).map(tcRow).join('')}</ul>`) : ''; };

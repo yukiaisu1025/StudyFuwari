@@ -99,7 +99,7 @@ function waitBox(title, work, { ng = '', stop = !!ng } = {}) {
     const end = f => { if (wb !== me) return; wb = null; clearTimeout(t); clearTimeout(tv); const d = $('#ld'); if (d?.open) d.close(); f(); };
     const show = bad => {
       if (wb !== me) return; const d = ldBox(); clearTimeout(tv); mv = 0; d.className = '';
-      d.innerHTML = bad ? `<div class="ldc">${fuwa('sad')}<h2 id="ldT">${esc(ng)}</h2><div class="act c">${btn('ldx', 'やめる')}${btn('ldre', 'もう一度', 'undo', 'pri')}</div></div>` : spin(title, 'ldT') + (stop ? btn('ldx', 'やめる', '', 'gh') : '');
+      d.innerHTML = bad ? `<div class="ldc">${fuwa('sad')}<h2 id="ldT">${esc(fwa(ng))}</h2><div class="act c">${btn('ldx', 'やめる')}${btn('ldre', 'もう一度', 'undo', 'pri')}</div></div>` : spin(title, 'ldT') + (stop ? btn('ldx', 'やめる', '', 'gh') : '');
       me.on = 1; if (!d.open) { d.showModal(); since = Date.now(); } if (!bad) tv = setTimeout(() => { if (wb !== me) return; mv = 1; since = Date.now(); d.className = 'ldv'; d.innerHTML = Ld.html(title) + (stop ? btn('ldx', 'やめる', '', 'gh') : ''); Ld.run(d, 5200, 1); }, 650);
     };
     const run = again => { if (!again) t = setTimeout(show, 250); Promise.resolve().then(work).then(v => { if (wb !== me) return; clearTimeout(t); if (!since) return end(() => ok(v ?? true)); clearTimeout(tv); const w = Math.max(0, (mv ? 1200 : 450) - (Date.now() - since)); if (mv) setTimeout(() => { if (wb === me) Ld.fin($('#ld')); }, w); setTimeout(() => end(() => ok(v ?? true)), w + (mv ? 280 : 0)); }, e => { if (wb !== me) return; clearTimeout(t); if (ng) show(true); else end(() => no(e)); }); };

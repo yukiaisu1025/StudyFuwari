@@ -99,6 +99,8 @@ const roomSvg = (r = Pet().room) => `<svg viewBox="0 0 400 280" class="roomsvg" 
 const itemSvg = it => it.k.length > 1 ? `<svg viewBox="0 0 100 100">${ACC[it.id]}</svg>` : `<svg viewBox="${{ w: '0 0 400 210', f: '0 170 400 110', l: '0 80 150 170', r: '250 70 160 190', h: '40 0 320 90' }[it.k]}" preserveAspectRatio="xMidYMid slice">${ROOM[it.id]}</svg>`;
 
 // ---- セリフ ----
+// フワリンの話しかた：ことばは、かならず「ふわぁ、、」で始まる。もう付いているときや「ふぁ…」のときは、これにそろえる（AIの返事が1文字ずつ届いているあいだも、二重にならない）
+const FW0 = 'ふわぁ、、', fwa = t => { t = String(t ?? '').trimStart(); return FW0.startsWith(t) ? t : FW0 + t.replace(/^ふわ?[ぁあ]+[、。，,.…・〜～ー！!\s]+/, ''); };
 // c: そのときの状況（下の situation）。当てはまるものから、同じセリフが続かないように選ぶ
 function situation() {
   const t = today(), h = new Date().getHours(), min = dayMin(t), p = P(), td = tasks().filter(x => x.date === t), ex = nextExam(), ts = nextTest(), bs = books().filter(b => quota(b)), bk = bs.filter(b => !bHit(b)).length;
@@ -106,7 +108,7 @@ function situation() {
   return { h, min, off: isOff(t), ts, wk: (p.weak || []).map(sjN), goal: goalOf(t), st: streak(), bk, left: td.filter(x => !x.done).length + bk, done: td.filter(x => x.done).length + bs.length - bk, due: dueAll().all, dq: dueQ().length, ex, gap, name: p.name };
 }
 const LINES = [
-  { w: 3, ok: c => c.h >= 23 || c.h < 4, l: [['sleepy', 'ふぁ…もうおそい時間だね。つづきは、よく寝てからにしよう？'], ['sleepy', 'ねむってるあいだに、今日おぼえたことが頭にのこるんだって。おやすみ…'], ['shy', 'あと1問だけ…って言ってない？ 明日のきみのために、そろそろ寝よう。']] },
+  { w: 3, ok: c => c.h >= 23 || c.h < 4, l: [['sleepy', 'もうおそい時間だね。つづきは、よく寝てからにしよう？'], ['sleepy', 'ねむってるあいだに、今日おぼえたことが頭にのこるんだって。おやすみ…'], ['shy', 'あと1問だけ…って言ってない？ 明日のきみのために、そろそろ寝よう。']] },
   { w: 2, ok: c => c.h >= 5 && c.h < 9 && !c.min, l: [['smile', 'おはよう！ 朝の10分は、とってもぜいたくな時間だよ。'], ['sparkle', '朝いちばんの空気、気持ちいいね。軽いのから始めてみる？']] },
   { w: 3, ok: c => c.min >= c.goal && c.goal > 0, l: [['love', '今日の目標、達成！ はなまるをあげるね。'], ['sparkle', 'すごい…目標をこえたよ。ここからは休むのも勉強のうち！'], ['grin', '今日はもう、胸をはっていい日だよ。']] },
   { w: 2, ok: c => c.min > 0 && c.min < c.goal, l: [['fight', 'いいペース！ 目標まであと{rest}だよ。'], ['smile', 'もう{min}もがんばったんだね。ちゃんと見てたよ。'], ['wink', '{rest}って、25分を{pomo}回だよ。いけそうじゃない？']] },
@@ -137,8 +139,8 @@ function talk() {
 }
 const TLINES = {
   ready: [['fight', '科目をえらんで、いっしょにのぼろう。'], ['smile', '準備はいい？ スマホの通知は切っておこうね。']],
-  focus: [['normal', 'しーっ…集中してるきみの横顔、かっこいいよ。'], ['smile', 'いいリズム。そのままそのまま。'], ['fight', '手が止まったら、問題文をもう一回読んでみて。'], ['normal', 'ふわふわ…ちゃんとのぼってるよ。'], ['wink', 'わからない問題には印をつけて、次へいこう。']],
-  break: [['shy', 'おつかれさま。遠くを見て、目を休めよう。'], ['sleepy', 'ふぁ…背のびすると気持ちいいよ。'], ['smile', '水をひとくち。立ち上がって、ちょっと歩こう。']],
+  focus: [['normal', '集中してるきみの横顔、かっこいいよ。'], ['smile', 'いいリズム。そのままそのまま。'], ['fight', '手が止まったら、問題文をもう一回読んでみて。'], ['normal', 'ちゃんと、のぼってるよ。'], ['wink', 'わからない問題には印をつけて、次へいこう。']],
+  break: [['shy', 'おつかれさま。遠くを見て、目を休めよう。'], ['sleepy', '背のびすると気持ちいいよ。'], ['smile', '水をひとくち。立ち上がって、ちょっと歩こう。']],
   pause: [['question', 'ひとやすみ中？ 準備ができたら呼んでね。']],
   done: [['love', 'やりきったね！ 記録したよ。'], ['sparkle', 'はなまる！ また高くのぼれたよ。']]
 };
