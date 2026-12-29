@@ -114,14 +114,14 @@ const ldShow = (t, ms) => new Promise(ok => { let z = 0; const end = () => { cle
 
 // ---- 着がえ・もようがえ ----
 // ショップで交換 → プレゼントボックスでうけとる（ここまで shop.js）→ 今着替えますか？ → 着替えています → おひろめ
-const isWear = it => it.k.length > 1 && it.k in KN, itPic = (it, solo) => `<span class="itp ${isWear(it) ? 'w' : it.k in KN ? 'r' : 'g'}${solo ? ' so' : ''}">${!solo && isWear(it) && it.k !== 'back' ? `<img src="${face('smile')}" alt="" width="320" height="320">` : ''}${itemSvg(it, solo)}</span>`;
-const itOf = id => ITEMS.find(i => i.id === id) || GOODS.find(i => i.id === id), itOwn = it => it.p === 0 && !it.nb || Pet().own.includes(it.id), itOn = it => (it.k === 'fr' ? Pet().fr : (isWear(it) ? Pet().wear : Pet().room)[it.k]) === it.id, itLock = it => !itOwn(it) && !!it.alt && altitude() < it.alt;
+const isWear = it => it.k.length > 1 && it.k in KN, setWear = it => Object.fromEntries(it.l.map(i => [itOf(i).k, i])), itPic = (it, solo) => isSet(it) ? `<span class="itp st">${fuwa('grin', '', setWear(it))}</span>` : it.k === 'body' || it.k === 'back' ? `<span class="itp fw${solo ? ' so' : ''}">${fuwa('smile', '', { [it.k]: it.id })}</span>` : `<span class="itp ${isWear(it) ? 'w' : it.k in KN ? 'r' : 'g'}${solo ? ' so' : ''}">${!solo && isWear(it) ? `<img src="${face('smile')}" alt="" width="320" height="320">` : ''}${itemSvg(it, solo)}</span>`;
+const isSet = it => it.k === 'set', itOf = id => ITEMS.find(i => i.id === id) || GOODS.find(i => i.id === id) || SETS.find(i => i.id === id), itOwn = it => isSet(it) ? it.l.every(i => itOwn(itOf(i))) : it.p === 0 && !it.nb || Pet().own.includes(it.id), itOn = it => isSet(it) ? it.l.every(i => itOn(itOf(i))) : (it.k === 'fr' ? Pet().fr : (isWear(it) ? Pet().wear : Pet().room)[it.k]) === it.id, itLock = it => !itOwn(it) && !!it.alt && altitude() < it.alt;
 A.wearit = (e, id) => { const it = itOf(id); if (it && itOwn(it) && !itOn(it)) A.dress(e, id); };
 A.unwear = (e, id) => { const it = itOf(id), pt = clone(Pet()), w = isWear(it) ? pt.wear : pt.room; if (w[it.k] !== id || it.k === 'w' || it.k === 'f') return; delete w[it.k]; rm.msg = { f: 'smile', t: isWear(it) ? 'かるくなった！' : '部屋がすっきりしたね。' }; Store.put('me', pt); };
 A.dress = async (e, id) => {
-  const it = itOf(id); if (!it || !itOwn(it) || Stg.fn) return; const w = isWear(it), pt = clone(Pet()); closeSheet();
+  const it = itOf(id); if (!it || !itOwn(it) || Stg.fn) return; const s1 = isSet(it), w = s1 || isWear(it), pt = clone(Pet()); closeSheet();
   Snd.duck(1); const s = Snd.hit('change', 1.7), p = ldShow(w ? '着替えています…' : 'もようがえをしています…', 4400);
-  (w ? pt.wear : pt.room)[it.k] = id; rm.msg = { f: 'sparkle', t: w ? 'どう、にあう？' : '部屋のふんいきが変わったね！' }; Store.put('me', pt);     // 先に着せておく（とちゅうでとじても、着がえは終わっている）
+  if (s1) pt.wear = setWear(it); else (w ? pt.wear : pt.room)[it.k] = id; rm.msg = { f: 'sparkle', t: w ? 'どう、にあう？' : '部屋のふんいきが変わったね！' }; Store.put('me', pt);     // 先に着せておく（とちゅうでとじても、着がえは終わっている）
   await p; s?.stop(1.2); Snd.say('sparkle', .35);
   await new Promise(ok => {
     Stg.open('rvl' + (w ? '' : ' rm'), `<i class="ray"></i><div class="rvf">${w ? fuwa('sparkle') : `<div class="room">${roomSvg()}${fuwa('sparkle')}</div>`}${spks(14)}</div><div class="rvt" role="status"><small>じゃーん！</small><b>${it.name}</b><p>${fwa(w ? 'どう、にあう？' : '部屋のふんいきが変わったね！')}</p>${btn('stgn', w ? 'にあう！' : 'いいね！', '', 'pri big')}</div><i class="flh"></i>`, ok, w ? '着がえたフワリン' : 'もようがえした部屋');

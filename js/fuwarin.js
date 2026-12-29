@@ -15,23 +15,26 @@ const altLb = m => m > 4e5 ? '地球から' : '高度', altL = m => m > 4e5 ? `�
 
 // 着せかえ・部屋（k: 場所、p: ポイント、alt: 必要な高度）
 const ITEMS = [
-  { id: 'glasses', k: 'face', name: 'まんまるメガネ', p: 0 }, { id: 'ribbon', k: 'head', name: 'リボン', p: 120 }, { id: 'pencil', k: 'hand', name: 'えんぴつ', p: 120 },
-  { id: 'scarf', k: 'neck', name: 'マフラー', p: 200 }, { id: 'hachi', k: 'head', name: '必勝はちまき', p: 300 }, { id: 'book', k: 'hand', name: '読みかけの本', p: 300 },
-  { id: 'phones', k: 'head', name: 'ヘッドホン', p: 450 }, { id: 'beret', k: 'head', name: 'ベレー帽', p: 600 }, { id: 'sakura', k: 'head', name: '桜のかみかざり', p: 800 },
-  { id: 'cap', k: 'head', name: '合格の帽子', p: 1000 }, { id: 'wizard', k: 'head', name: '魔法使いの帽子', p: 600, alt: 3776 }, { id: 'crown', k: 'head', name: '王冠', p: 800, alt: 8849 },
-  { id: 'angel', k: 'back', name: '天使の羽', p: 1200, alt: 25000 }, { id: 'astro', k: 'head', name: '宇宙ヘルメット', p: 1500, alt: 100000 },
-  { id: 'cloudberet', k: 'head', name: 'くもベレー', p: 80 }, { id: 'rainbow', k: 'neck', name: 'にじマフラー', p: 120 }, { id: 'starwand', k: 'hand', name: '星のステッキ', p: 100 }, { id: 'cocoa', k: 'hand', name: 'ホットココア', p: 180 },
-  { id: 'starshade', k: 'face', name: '星のサングラス', p: 260 }, { id: 'cape', k: 'back', name: 'ヒーローマント', p: 700 }, { id: 'meteor', k: 'head', name: '流れ星のかざり', p: 700, alt: 430000 }, { id: 'saturn', k: 'back', name: '土星のわっか', p: 900, alt: 600000 },
-  { id: 'w:sky', k: 'w', name: 'そらいろの壁', p: 0 }, { id: 'w:mint', k: 'w', name: 'ミントのしま', p: 150 }, { id: 'w:sakura', k: 'w', name: 'さくらの壁', p: 300 }, { id: 'w:chalk', k: 'w', name: '黒板の壁', p: 450 }, { id: 'w:star', k: 'w', name: '星空の壁', p: 700, alt: 634 }, { id: 'w:blue', k: 'w', name: '青空テーマ', p: 150 }, { id: 'w:space', k: 'w', name: '宇宙の壁', p: 900, alt: 460000 },
-  { id: 'f:cloud', k: 'f', name: '雲のゆか', p: 0 }, { id: 'f:wood', k: 'f', name: '木のゆか', p: 150 }, { id: 'f:tatami', k: 'f', name: 'たたみ', p: 250 }, { id: 'f:grass', k: 'f', name: 'しばふ', p: 350 }, { id: 'f:milky', k: 'f', name: '天の川のゆか', p: 900, alt: 560000 },
-  { id: 'l:plant', k: 'l', name: '観葉植物', p: 150 }, { id: 'l:books', k: 'l', name: '本だな', p: 300 }, { id: 'l:daruma', k: 'l', name: '合格だるま', p: 500 }, { id: 'l:scope', k: 'l', name: '望遠鏡', p: 900, alt: 634 }, { id: 'l:globe', k: 'l', name: '地球儀', p: 350 },
-  { id: 'r:desk', k: 'r', name: '勉強づくえ', p: 250 }, { id: 'r:kotatsu', k: 'r', name: 'こたつ', p: 400 }, { id: 'r:tree', k: 'r', name: 'クリスマスツリー', p: 500 }, { id: 'r:rocket', k: 'r', name: 'ロケット', p: 1200, alt: 10000 },
-  { id: 'h:flag', k: 'h', name: 'ガーランド', p: 200 }, { id: 'h:star', k: 'h', name: '星のモビール', p: 400 }, { id: 'h:lantern', k: 'h', name: 'ちょうちん', p: 350 }, { id: 'h:planet', k: 'h', name: '惑星のモビール', p: 600, alt: 430000 }
+  { id: 'glasses', k: 'face', name: 'まんまるメガネ', p: 0 }, { id: 'ribbon', k: 'head', name: 'リボン', p: 250 }, { id: 'pencil', k: 'hand', name: 'えんぴつ', p: 250 },
+  { id: 'scarf', k: 'neck', name: 'マフラー', p: 400 }, { id: 'hachi', k: 'head', name: '必勝はちまき', p: 600 }, { id: 'book', k: 'hand', name: '読みかけの本', p: 600 },
+  { id: 'phones', k: 'head', name: 'ヘッドホン', p: 900 }, { id: 'beret', k: 'head', name: 'ベレー帽', p: 1200 }, { id: 'sakura', k: 'head', name: '桜のかみかざり', p: 1600 },
+  { id: 'cap', k: 'head', name: '合格の帽子', p: 2000 }, { id: 'wizard', k: 'head', name: '魔法使いの帽子', p: 1500, alt: 3776 }, { id: 'crown', k: 'head', name: '王冠', p: 2500, alt: 8849 },
+  { id: 'angel', k: 'back', name: '天使の羽', p: 3000, alt: 25000 }, { id: 'astro', k: 'head', name: '宇宙ヘルメット', p: 4000, alt: 100000 },
+  { id: 'cloudberet', k: 'head', name: 'くもベレー', p: 200 }, { id: 'rainbow', k: 'neck', name: 'にじマフラー', p: 300 }, { id: 'starwand', k: 'hand', name: '星のステッキ', p: 350 }, { id: 'cocoa', k: 'hand', name: 'ホットココア', p: 400 },
+  { id: 'starshade', k: 'face', name: '星のサングラス', p: 600 }, { id: 'cape', k: 'back', name: 'ヒーローマント', p: 1500 }, { id: 'meteor', k: 'head', name: '流れ星のかざり', p: 2000, alt: 430000 }, { id: 'saturn', k: 'back', name: '土星のわっか', p: 3000, alt: 600000 },
+  { id: 'w:sky', k: 'w', name: 'そらいろの壁', p: 0 }, { id: 'w:mint', k: 'w', name: 'ミントのしま', p: 300 }, { id: 'w:sakura', k: 'w', name: 'さくらの壁', p: 600 }, { id: 'w:chalk', k: 'w', name: '黒板の壁', p: 900 }, { id: 'w:star', k: 'w', name: '星空の壁', p: 1500, alt: 634 }, { id: 'w:blue', k: 'w', name: '青空テーマ', p: 400 }, { id: 'w:space', k: 'w', name: '宇宙の壁', p: 2500, alt: 460000 },
+  { id: 'f:cloud', k: 'f', name: '雲のゆか', p: 0 }, { id: 'f:wood', k: 'f', name: '木のゆか', p: 300 }, { id: 'f:tatami', k: 'f', name: 'たたみ', p: 500 }, { id: 'f:grass', k: 'f', name: 'しばふ', p: 700 }, { id: 'f:milky', k: 'f', name: '天の川のゆか', p: 2500, alt: 560000 },
+  { id: 'l:plant', k: 'l', name: '観葉植物', p: 300 }, { id: 'l:books', k: 'l', name: '本だな', p: 600 }, { id: 'l:daruma', k: 'l', name: '合格だるま', p: 1000 }, { id: 'l:scope', k: 'l', name: '望遠鏡', p: 2000, alt: 634 }, { id: 'l:globe', k: 'l', name: '地球儀', p: 700 },
+  { id: 'r:desk', k: 'r', name: '勉強づくえ', p: 500 }, { id: 'r:kotatsu', k: 'r', name: 'こたつ', p: 900 }, { id: 'r:tree', k: 'r', name: 'クリスマスツリー', p: 1000 }, { id: 'r:rocket', k: 'r', name: 'ロケット', p: 3000, alt: 10000 },
+  { id: 'h:flag', k: 'h', name: 'ガーランド', p: 400 }, { id: 'h:star', k: 'h', name: '星のモビール', p: 800 }, { id: 'h:lantern', k: 'h', name: 'ちょうちん', p: 700 }, { id: 'h:planet', k: 'h', name: '惑星のモビール', p: 1800, alt: 430000 },
+  ...ITEMS2                                                  // ふえた分は dress.js
 ];
-const KN = { head: 'あたま', face: 'かお', neck: 'くび', hand: 'もちもの', back: 'せなか', w: '壁', f: 'ゆか', l: '左の家具', r: '右の家具', h: 'かざり' };
-const WEAR_ORDER = ['back', 'neck', 'face', 'head', 'hand'];
+const KN = { body: 'ふく', head: 'あたま', face: 'かお', neck: 'くび', hand: 'もちもの', back: 'せなか', w: '壁', f: 'ゆか', l: '左の家具', r: '右の家具', h: 'かざり' };
+const WEAR_ORDER = ['back', 'body', 'neck', 'face', 'head', 'hand'];
 const wearSvg = (w = Pet().wear) => { const g = WEAR_ORDER.map(k => w[k] && ACC[w[k]]).filter(Boolean).join(''); return g ? `<svg viewBox="0 0 100 100" aria-hidden="true">${g}</svg>` : ''; };
-const fuwa = (f, cls = '', w) => `<span class="fuwa ${cls}"><img src="${face(f)}" alt="フワリン" width="320" height="320" draggable="false">${wearSvg(w)}</span>`;
+// 羽などは、フワリンのうしろに出す
+const wearBk = (w = Pet().wear) => ACCB[w.back] ? `<svg class="bk" viewBox="0 0 100 100" aria-hidden="true">${ACCB[w.back]}</svg>` : '';
+const fuwa = (f, cls = '', w) => `<span class="fuwa ${cls}">${wearBk(w)}<img src="${face(f)}" alt="フワリン" width="320" height="320" draggable="false">${wearSvg(w)}</span>`;
 
 // ---- 空のけしき ----
 const CLOUD = 'M-62 22a21 21 0 0 1 4-41 30 30 0 0 1 54-17 25 25 0 0 1 45 12 24 24 0 0 1 19 46z';
@@ -107,10 +110,12 @@ const ROOM = {
   'h:planet': [[74, 52, 15, '#f2b84b', 1], [140, 30, 9, '#d9633a'], [196, 44, 8, '#8fc7f2'], [262, 34, 17, '#e0b58a', 0, 1], [334, 54, 13, '#5a8bf0']].map(([x, y, r, c, sun, rg]) => `<path d="M${x} 0v${y - r}" stroke="#fff" stroke-width="2"/>${sun ? `<circle cx="${x}" cy="${y}" r="${r + 5}" fill="${c}" opacity=".35"/>` : ''}<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><path d="M${x} ${y - r}a${r} ${r} 0 0 1 0 ${r * 2} ${r * 1.3} ${r * 1.3} 0 0 0 0 ${-r * 2}z" fill="#0a1230" opacity=".18"/>${rg ? `<path d="M${x - 27} ${y + 7}q27 12 54-14" stroke="#fff1d0" stroke-width="5" fill="none" stroke-linecap="round"/>` : ''}`).join(''),
   'h:lantern': [[70, 0], [136, 1], [268, 1], [334, 0]].map(([x, k]) => `<g transform="translate(${x} ${k ? 34 : 24})"><path d="M0-34v14" stroke="#27405f" stroke-width="2"/><ellipse rx="17" ry="20" fill="${k ? '#fff3d6' : '#e8443c'}"/><path d="M-15-8h30M-17 0h34M-15 8h30" stroke="#000" opacity=".12" stroke-width="2"/><path d="M-9-22H9v5H-9zM-9 17H9v5H-9z" fill="#27405f"/></g>`).join('')
 };
+Object.assign(ROOM, ROOM2);
 const roomSvg = (r = Pet().room) => `<svg viewBox="0 0 400 280" class="roomsvg" aria-hidden="true">${ROOM[r.w] || ROOM['w:sky']}${ROOM[r.f] || ROOM['f:cloud']}${r.h ? ROOM[r.h] : ''}${r.l ? ROOM[r.l] : ''}${r.r ? ROOM[r.r] : ''}</svg>`;
 // 着がえの品だけを見せるときの、絵のはんい
 const SOLO = { cloudberet: '10 -17 78', rainbow: '17 52 66', starwand: '51 36 60', cocoa: '52 45 56', starshade: '14 33 56', meteor: '43 -7 56', cape: '-1 33 102', saturn: '-3 18 108', glasses: '15 35 53', phones: '5 -1 99', hachi: '10 1 88', beret: '13 4 76', cap: '14 -2 73', crown: '24 -3 52', wizard: '10 1 87', astro: '9 7 83', angel: '9 -3 81', sakura: '11 13 42', ribbon: '7 14 38', scarf: '14 42 72', pencil: '50 50 50', book: '14 48 72' };
-const itemSvg = (it, solo) => GART[it.id] ? `<svg viewBox="0 0 100 100">${GART[it.id]}</svg>` : it.k.length > 1 ? `<svg viewBox="${solo ? `${SOLO[it.id]} ${SOLO[it.id].split(' ')[2]}` : '0 0 100 100'}">${ACC[it.id]}</svg>` : `<svg viewBox="${{ w: '0 0 400 210', f: '0 170 400 110', l: '0 80 150 170', r: '250 70 160 190', h: '40 0 320 90' }[it.k]}" preserveAspectRatio="xMidYMid slice">${ROOM[it.id]}</svg>`;
+Object.assign(SOLO, SOLO2);
+const itemSvg = (it, solo) => GART[it.id] ? `<svg viewBox="0 0 100 100">${GART[it.id]}</svg>` : it.k.length > 1 ? `<svg viewBox="${solo ? `${SOLO[it.id]} ${SOLO[it.id].split(' ')[2]}` : '0 0 100 100'}">${(ACCB[it.id] || '') + (ACC[it.id] || '')}</svg>` : `<svg viewBox="${{ w: '0 0 400 210', f: '0 170 400 110', l: '0 80 150 170', r: '250 70 160 190', h: '40 0 320 90' }[it.k]}" preserveAspectRatio="xMidYMid slice">${ROOM[it.id]}</svg>`;
 
 // ---- セリフ ----
 // フワリンの話しかた：ことばは、かならず「ふわぁ、、」で始まる。もう付いているときや「ふぁ…」のときは、これにそろえる（AIの返事が1文字ずつ届いているあいだも、二重にならない）

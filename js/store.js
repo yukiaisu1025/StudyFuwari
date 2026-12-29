@@ -27,7 +27,7 @@ const SUBJ0 = [
   { id: 'sc', name: '理科', c: '#12976b' }, { id: 'so', name: '社会', c: '#8a5bd0' }, { id: 'etc', name: 'その他', c: '#6b7c93' }
 ];
 const PROFILE0 = () => ({ id: 'profile', name: '', grade: 'j3', goal: 120, caps: [180, 120, 120, 120, 120, 120, 180], subjects: clone(SUBJ0), folders: [{ id: 'f1', name: '授業ノート' }, { id: 'f2', name: 'まちがい直し' }], auto: true, sound: true, chain: true, pomo: [25, 5, 15], lastRe: '', done: false });
-const PET0 = () => ({ id: 'pet', own: ['glasses', 'w:sky', 'f:cloud'], wear: {}, room: { w: 'w:sky', f: 'f:cloud' }, spent: 0, bag: {}, bo: [], p2: [], gd: [], sk: 0 });     // bag：持っているアイテムの数、bo：のぼる速さが2倍の日、p2：ポイントが2倍の日、gd：おまもりで守った日、sk：とびこえた高さ
+const PET0 = () => ({ id: 'pet', own: ['glasses', 'w:sky', 'f:cloud'], wear: {}, room: { w: 'w:sky', f: 'f:cloud' }, spent: 0, bag: {}, bo: [], p2: [], tb: [], gd: [], sk: 0 });     // bag：持っているアイテムの数、bo：のぼる速さが2倍の日、p2：ポイントが2倍の日、tb：のぼる速さが3倍の日、wx：今日の空 { d, k }、gd：おまもりで守った日、sk：とびこえた高さ
 
 const Store = {
   demo: false, status: 'local', idb: null, remote: null, synced: {}, subs: [],
@@ -149,7 +149,7 @@ const addLog = (sj, sec, at, k, t) => { const d = ymd(new Date(at)), x = clone(d
 const totalMin = () => { let s = 0; for (const d of M.days.values()) s += d.s.reduce((a, x) => a + x.sec, 0); return Math.floor(s / 60); };
 const minOn = l => (l || []).reduce((a, d) => a + dayMin(d), 0);                      // えらんだ日の、勉強した時間（分）
 const points = () => { let b = 0; for (const d of M.days.values()) b += (d.b || []).length; const q = Pet(); return Math.max(0, totalMin() + b * 5 + minOn(q.p2) - q.spent); };
-const altitude = () => { const q = Pet(); return (totalMin() + minOn(q.bo)) * 10 + (q.sk || 0); };
+const altitude = () => { const q = Pet(); return (totalMin() + minOn(q.bo) + 2 * minOn(q.tb)) * 10 + (q.sk || 0); };
 const isOff = d => !P().caps[toD(d).getDay()];                                     // お休みの曜日（上限が「なし」の日）
 const goalOf = (d = today()) => { const p = P(); return toD(d).getDay() % 6 ? p.goal : p.gw || p.goal; };   // その日の目標（gw は土日。決めていなければ同じ）
 // 続いた日数。お休みの曜日と、おまもりで守った日は、勉強しなくても切れない（数にも入れない）

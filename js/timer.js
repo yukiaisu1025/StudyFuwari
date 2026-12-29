@@ -57,7 +57,7 @@ function paint() {
   const p = $('#pill b'); if (p && !X?.run) p.innerHTML = shown();
 }
 // いまの計測で、のぼった分。ブーストメーターを使った日は2倍。金星より先は、本当のきょりで
-const gainM = () => elapsed() / 6e3 * (isBoost(ymd(new Date(T.began || Date.now()))) ? 2 : 1), gainTxt = () => { if (T.phase !== 'focus' && T.mode !== 'sw') return 'ふわふわ休けい中'; const g = Math.floor(gainM() / 10) * 10, a = altitude(); return `＋${a + g > 4e5 ? kmTxt(realKm(a + g) - realKm(a)) : `${g.toLocaleString()}m`}`; };
+const gainM = () => elapsed() / 6e3 * spdN(ymd(new Date(T.began || Date.now()))), gainTxt = () => { if (T.phase !== 'focus' && T.mode !== 'sw') return 'ふわふわ休けい中'; const g = Math.floor(gainM() / 10) * 10, a = altitude(); return `＋${a + g > 4e5 ? kmTxt(realKm(a + g) - realKm(a)) : `${g.toLocaleString()}m`}`; };
 function pill() {
   const p = $('#pill'); if (X?.on && !X.fin && view !== 'exam') { p.hidden = false; p.dataset.a = 'go:exam'; p.innerHTML = `${ic('timer')}<b>${exClock(X.lim - exE())}</b><span>本番タイマー${X.run ? '' : '・停止中'}</span>`; return; }
   const on = T && !fresh() && view !== 'timer'; p.hidden = !on; p.dataset.a = 'go:timer';
@@ -69,11 +69,11 @@ V.timer = {
     const pomo = T.mode === 'pomo', foc = !pomo || T.phase === 'focus', idle = fresh(), st = foc ? (T.run ? 'focus' : idle ? 'ready' : 'pause') : 'break';
     if (!tsay || idle && st === 'ready' && tsay.k !== 'ready') { tsay = tline(st); tsay.k = st; }
     const td = [...books().filter(b => 'b:' + b.id === T.task || quota(b) && !bHit(b)).map(b => ({ id: 'b:' + b.id, sj: b.sj, title: b.name })), ...tasks().filter(t => !t.done && (t.date === today() || t.id === T.task))], p = P().pomo, d = day(today()), pre = [[25, 5, 15], [50, 10, 20], [15, 3, 10]], cus = !pre.some(x => x.join() === p.join()), gone = !T.run && T.off ? Math.floor((Date.now() - T.off) / 6e4) : 0;
-    return `${subs('timer')}<section class="tsc ${foc ? '' : 'brk'}${T.run ? ' run' : ''}" id="tsc" style="--p:${prog()}">${scene(altitude() + (foc ? gainM() : 0), foc ? new Date().getHours() : 17)}
+    return `${subs('timer')}<section class="tsc ${foc ? '' : 'brk'}${T.run ? ' run' : ''}" id="tsc" style="--p:${prog()}">${scene(altitude() + (foc ? gainM() : 0), foc ? new Date().getHours() : 17)}${wxHtml()}
       <div class="tin"><div class="tmode">${idle ? seg('tmode', T.mode, [['pomo', 'ポモドーロ'], ['sw', 'ストップウォッチ']]) : `<span class="tph">${foc ? esc(subj(T.sj).name) : T.phase === 'long' ? '長めの休けい' : '休けい'}</span>`}</div>
       <div id="dig" class="dig" role="timer" aria-label="${pomo ? 'のこり時間' : '経過時間'}">${shown()}</div>
       <div class="tct">${idle ? btn('trun', foc ? 'はじめる' : '休けいする', 'play', 'big') : T.run ? btn('tpause', '一時停止', 'pause', 'big') : btn('trun', 'つづける', 'play', 'big')}${idle ? (foc ? '' : btn('tskip', '休けいをとばす', 'right', 'gh')) : pomo && !foc ? btn('tskip', 'とばす', 'right', 'gh') : btn('tstop', pomo ? 'ここまでにする' : '終わって記録', 'stop', 'gh')}</div>${gone >= 1 && gone <= 180 ? `<button type="button" class="lk tbk" data-a="tback">とじていた${hm(gone)}も入れて、つづける</button>` : ''}</div>
-      <div class="climb">${foc && isBoost() ? '<em class="x2">2倍中</em>' : ''}<span class="gain" id="gain">${gainTxt()}</span>${fuwa(st === 'break' ? 'sleepy' : tsay[0])}</div>
+      <div class="climb">${foc ? spdTag() : ''}<span class="gain" id="gain">${gainTxt()}</span>${fuwa(st === 'break' ? 'sleepy' : tsay[0])}</div>
       <p class="tsay" data-a="tsay">${esc(fwa(tsay[1]))}</p></section>
     <div class="body">${pomo ? `<div class="dots" aria-label="今日のポモドーロ">${[0, 1, 2, 3].map(i => `<span class="${i < (T.phase === 'long' ? 4 : T.round % 4) ? 'on' : ''}">${hana()}</span>`).join('')}<small>4回で長めの休けい</small></div>` : ''}
     <div class="two"><div><h2>科目</h2><div class="pick" id="tsj">${P().subjects.map(s => `<button type="button" data-a="tsj:${s.id}" style="--c:${esc(s.c)}" aria-pressed="${s.id === T.sj}"><span>${esc(s.name)}</span></button>`).join('')}</div>

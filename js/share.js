@@ -11,7 +11,8 @@ async function card(cv) {
   x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.save(); x.beginPath(); x.rect(0, 0, W, top); x.clip(); x.drawImage(bg, (W - 800 * k) / 2, top - 520 * k, 800 * k, 520 * k); x.restore();
   x.fillStyle = '#fff'; for (let i = 0; i < 7; i++) { x.beginPath(); x.arc(i * W / 6, top + 26, i % 2 ? 100 : 118, 0, 7); x.fill(); }
   // フワリン
-  const mn = dayMin(d), fs = shr.size === 'sq' ? 340 : 430, fx = W - fs - 40, fy = top - fs * .84, fw = await imgOf(face(mn >= goalOf(d) && mn ? 'sparkle' : mn ? 'smile' : 'shy')); x.drawImage(fw, fx, fy, fs, fs); const w = wearSvg(); if (w) x.drawImage(await svgImg(w.replace('<svg', '<svg width="400" height="400"')), fx, fy, fs, fs);
+  const mn = dayMin(d), fs = shr.size === 'sq' ? 340 : 430, fx = W - fs - 40, fy = top - fs * .84, fw = await imgOf(face(mn >= goalOf(d) && mn ? 'sparkle' : mn ? 'smile' : 'shy')); const wpt = async s => s && x.drawImage(await svgImg(s.replace(/<svg[^>]*>/, '<svg width="600" height="600" viewBox="-25 -25 150 150">')), fx - fs * .25, fy - fs * .25, fs * 1.5, fs * 1.5);
+  await wpt(wearBk()); x.drawImage(fw, fx, fy, fs, fs); await wpt(wearSvg());
   // ふきだし
   const msg = shr.msg || comment(d), bw = W - fs - 100, bx = 50, L = []; f(700, 40); let l = ''; for (const c of msg) { if (!'、。！？」…'.includes(c) && x.measureText(l + c).width > bw - 80) { L.push(l); l = c; } else l += c; } L.push(l); const bh = L.length * 58 + 60, by = Math.max(70, fy + fs * .42 - bh / 2);
   x.fillStyle = '#fff'; x.beginPath(); x.roundRect(bx, by, bw, bh, 40); x.moveTo(bx + bw - 6, by + bh / 2 - 22); x.lineTo(bx + bw + 38, by + bh / 2 + 10); x.lineTo(bx + bw - 6, by + bh / 2 + 24); x.fill(); x.fillStyle = '#11284a'; x.textBaseline = 'middle'; L.forEach((s, i) => x.fillText(s, bx + 40, by + 60 + i * 58));
