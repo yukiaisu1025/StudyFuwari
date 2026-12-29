@@ -1,0 +1,93 @@
+// ===== エンブレムと、フワリン学習ランキング =====
+
+// ---- エンブレム ----
+// ランキングのもの（s0-1 など）と管理者のものは、うけとると me に e-… として残る。のこりは、記録から計算する
+const TIERS = [[1, 'No.1'], [2, 'No.2'], [3, 'No.3'], [10, 'Top10'], [50, 'Top50'], [100, 'Top100'], [500, 'Top500']];
+const bestStreak = () => { const gd = Pet().gd || [], l = [...M.days.values()].filter(d => daySec(d.id) >= 60).map(d => d.id).sort(); let b = 0, n = 0, p = ''; for (const d of l) { let ok = !!p; for (let x = p && addD(p, 1), k = 0; ok && x < d; x = addD(x, 1)) if (!(isOff(x) || gd.includes(x)) || ++k > 6) ok = false; n = ok ? n + 1 : 1; b = Math.max(b, n); p = d; } return b; };
+const quizN = () => [...M.study.values()].reduce((a, u) => a + (u.h || []).reduce((s, x) => s + (x[2] || 0), 0), 0);
+// g：なかま、v：いまの数、z：目標、f：数の見せかた、c：色、i：絵
+const ACH = [
+  ...[[7, 'st7'], [30, 'st30'], [100, 'st100']].map(([z, id], i) => ({ id, n: `${z}日連続`, g: 'st', z, u: '日', c: ['#ff9a5c', '#f0603f', '#d6336c'][i], i: 'fire', t: `${z}日つづけて勉強する` })),
+  ...[[10, 'h10'], [50, 'h50'], [100, 'h100'], [300, 'h300'], [1000, 'h1000']].map(([z, id], i) => ({ id, n: `${z.toLocaleString()}時間`, g: 'h', z, u: '時間', c: ['#5bb8f0', '#3f8fe0', '#3a62d0', '#6a4bd0', '#2a2f86'][i], i: 'clock', t: `勉強した時間が、ぜんぶで${z.toLocaleString()}時間をこえる` })),
+  ...[[100, 'q100'], [1000, 'q1000']].map(([z, id], i) => ({ id, n: `${z.toLocaleString()}問`, g: 'q', z, u: '問', c: ['#35b58a', '#14876a'][i], i: 'pen', t: `「問題」を、ぜんぶで${z.toLocaleString()}問とく` })),
+  ...[[3776, 'fuji', '富士山', '#6d92c2'], [1e5, 'space', '宇宙', '#1f3f9c'], [430000, 'venus', '金星', '#d59a45'], [750000, 'pluto', '冥王星', '#8f6b8c'], [1500000, 'edge', '宇宙のはて', '#a0487e']].map(([z, id, n, c]) => ({ id, n, g: 'al', z, c, i: 'up', t: `フワリンといっしょに、${n === '宇宙' ? '宇宙の入り口' : n}に着く` })),
+  ...[[5, 'bd5'], [10, 'bd10']].map(([z, id], i) => ({ id, n: `なかよし ${RN[z - 1]}`, g: 'bd', z, u: '', c: ['#ff7fa6', '#e0407c'][i], i: 'heart', t: `関係ランクが${RN[z - 1]}になる` }))
+];
+const ACHV = { st: bestStreak, h: () => Math.floor(totalMin() / 60), q: quizN, al: altitude, bd: () => Math.max(bondRank(), Bond().g || 1) };
+const achOf = id => ACH.find(a => a.id === id), embRk = id => /^s(\d+)-(\d+)$/.exec(id || '');
+const embName = id => { const r = embRk(id); return r ? `シーズン${r[1]} ${TIERS.find(t => t[0] === +r[2])?.[1] || ''}` : id === 'admin' ? '管理者' : achOf(id)?.n || ''; };
+const embOwn = id => M.me.has('e-' + id) || (a => !!a && ACHV[a.g]() >= a.z)(achOf(id));
+const embAll = () => [...[...M.me.values()].filter(x => x.k === 'emb').sort((a, b) => a.at - b.at).map(x => x.id.slice(2)).filter(embName), ...(() => { const v = {}; return ACH.filter(a => (v[a.g] ??= ACHV[a.g]()) >= a.z).map(a => a.id); })()];
+const embShow = () => (P().em || []).filter(embOwn).slice(0, 5);
+const embSvg = (() => {
+  const T = (x, y, s, t, c = '#fff') => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${s}" font-weight="900" fill="${c}">${t}</text>`;
+  const laurel = c => [-1, 1].map(k => Array.from({ length: 6 }, (_, i) => { const a = (.5 + i * .34) * k, x = 50 + 40 * Math.sin(Math.PI - a), y = 50 - 40 * Math.cos(Math.PI - a); return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="4.600" ry="9" fill="${c}" transform="rotate(${((Math.PI - a) * 57.3 + 28 * k).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`; }).join('')).join('');
+  const rib = (t, c, d, tc = '#fff', z = 11) => `<path d="M14 78l12-3v13l-12 5 4-8zM86 78l-12-3v13l12 5-4-8z" fill="${d}"/><path d="M20 74q30 9 60 0v14q-30 9-60 0z" fill="${c}"/>${T(50, 88.5, z, t, tc)}`;
+  const G = { fire: '<path d="M50 24q18 14 16 31-1 14-16 16-15-2-16-16 0-9 7-15 1 7 6 8-3-13 3-24z" fill="#fff"/>', clock: '<circle cx="50" cy="48" r="19" fill="#fff"/><path d="M50 36v13l9 6" stroke="var(--k)" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>', pen: '<path d="M33 65l3-13 23-24 11 11-24 23z" fill="#fff"/><path d="M54 33l11 11" stroke="var(--k)" stroke-width="3"/>', up: '<path d="M50 25l20 23H59v20H41V48H30z" fill="#fff"/>', heart: '<path d="M50 69C26 53 27 31 40 30c6 0 9 4 10 8 1-4 4-8 10-8 13 1 14 23-10 39z" fill="#fff"/>' };
+  const MD = { 1: ['#ffc93c', '#b97a0c', '#fff0b8', '#e8a317'], 2: ['#cfd9e6', '#7488a3', '#ffffff', '#93a6bf'], 3: ['#e9a06a', '#96562a', '#ffdcc0', '#c97b45'] }, TP = { 10: ['#8a5be0', '#4b2a9c', '#d9c8ff'], 50: ['#3f7fe0', '#1d4a9c', '#c5defc'], 100: ['#2fae8a', '#146b54', '#c2f0e0'], 500: ['#6f8fb8', '#3c5679', '#dce8f6'] };
+  return id => {
+    const r = embRk(id), a = achOf(id); let s = '';
+    if (r && MD[r[2]]) { const [c, d, l, b] = MD[r[2]]; s = `${laurel(c)}<circle cx="50" cy="48" r="29" fill="${d}"/><circle cx="50" cy="46.500" r="28" fill="${c}"/><circle cx="50" cy="46.500" r="22" fill="${l}"/><path d="${star5(50, 47, 21)}" fill="${c}" stroke="${d}" stroke-width="1.500" stroke-linejoin="round"/>${T(50, 55, 21, r[2], d)}${r[2] === '1' ? `<path d="M35 20l3-15 8 8 4-12 4 12 8-8 3 15z" fill="#ffd44d" stroke="${d}" stroke-width="2" stroke-linejoin="round"/>` : ''}${rib(`No.${r[2]}`, b, d)}`; }
+    else if (r) { const [c, d, l] = TP[r[2]] || TP[500]; s = `<path d="M50 6l36 14v28q0 24-36 40-36-16-36-40V20z" fill="${d}"/><path d="M50 10l32 12.500V47q0 21-32 36-32-15-32-36V22.500z" fill="${c}"/><path d="M50 10v73q-32-15-32-36V22.500z" fill="#fff" opacity=".12"/><path d="${star5(50, 25, 9)}" fill="#ffd44d"/>${T(50, 47, 13, 'TOP', l)}${T(50, 67, r[2].length > 2 ? 21 : 24, r[2])}${rib(`シーズン${r[1]}`, d, '#0a1230')}`; }
+    else if (id === 'admin') s = `<path d="M50 4l12 9 15-2 5 14 13 8-4 15 4 15-13 8-5 14-15-2-12 9-12-9-15 2-5-14-13-8 4-15-4-15 13-8 5-14 15 2z" fill="#ffc93c" stroke="#8a5a05" stroke-width="2" stroke-linejoin="round"/><circle cx="50" cy="47" r="31" fill="#17264f"/><circle cx="50" cy="47" r="27" fill="none" stroke="#ffd44d" stroke-width="1.800"/><g transform="translate(51 53) scale(.33)"><path d="${CLOUD}" fill="#fff"/></g><path d="M37 34l2-13 7 7 4-10 4 10 7-7 2 13z" fill="#ffd44d" stroke="#8a5a05" stroke-width="1.500" stroke-linejoin="round"/><circle cx="45" cy="50" r="2.200" fill="#17264f"/><circle cx="55" cy="50" r="2.200" fill="#17264f"/>${rib('管理者', '#e23a55', '#8e1e2a')}`;
+    else if (a) s = `<circle cx="50" cy="50" r="46" fill="${a.c}"/><circle cx="50" cy="50" r="46" fill="#0a1230" opacity=".22"/><circle cx="50" cy="48" r="44" fill="${a.c}"/><circle cx="50" cy="48" r="38" fill="none" stroke="#fff" stroke-width="2" opacity=".55"/><g transform="translate(0 -4)">${G[a.i]}</g>${rib(a.n, '#fff', '#c8d8ea', '#17264f', a.n.length > 6 ? 9 : 11)}`;
+    return `<svg class="emb" viewBox="0 0 100 100" aria-hidden="true"${a ? ` style="--k:${a.c}"` : ''}>${s.replace(/(\.\d)00\b/g, '$1')}</svg>`;
+  };
+})();
+
+// ---- ランキング：相手は全員Bot ----
+// Botの点は、日にちとBotの番号だけで決まる。どの端末で見ても同じで、きみの点に合わせて変わったりはしない
+const SEASON = { n: 0, a: '2026-12-30', z: '2027-01-08' }, BOTN = 999, RWAIT = 10;     // RWAIT：終わってから、結果がとどくまで（分）
+const seaAt = (d, m = 0) => +toD(d) + m * 6e4, seaEnd = () => seaAt(addD(SEASON.z, 1)), seaDays = () => Array.from({ length: diffD(SEASON.a, SEASON.z) + 1 }, (_, i) => addD(SEASON.a, i));
+const seaSt = (n = Date.now()) => n < seaAt(SEASON.a) ? 'pre' : n < seaEnd() ? 'on' : n < seaEnd() + RWAIT * 6e4 ? 'sum' : 'end';      // pre：始まる前、on：開催中、sum：集計中、end：結果発表
+const Bots = {
+  l: null,
+  make() {
+    const A1 = 'ねむい,もちもち,ふわふわ,きらきら,のんびり,はらぺこ,まじめな,ごきげん,しずかな,すばやい,あさがた,よふかし,おっとり,わくわく,ぽかぽか,ひらめき,こつこつ,ぴかぴか,もくもく,まんまる,にこにこ,てくてく,ほんきの,ゆるゆる,さすらい,はりきり,ころころ,すやすや,いつもの,とことん,ぐんぐん,ぽよぽよ'.split(','), N1 = 'ペンギン,こぐま,ひつじ,らっこ,ハムスター,ふくろう,きつね,たぬき,うさぎ,いるか,カピバラ,こねこ,しばいぬ,りす,ぱんだ,かめ,あざらし,ひよこ,もぐら,くじら,すずめ,こあら,やぎ,ことり,かわうそ,ドーナツ,おにぎり,プリン,メロンパン,たいやき,だいふく,みかん'.split(',');
+    const R = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, q = R(20261230 + SEASON.n), D = seaDays().length;
+    // さいごの点のめやす（順位：点）。1分で1点
+    const C = [[1, 4950], [3, 4600], [10, 3900], [50, 2900], [100, 2300], [200, 1650], [350, 1080], [500, 660], [750, 230], [999, 20]], top = r => { let i = 1; while (r > C[i][0]) i++; const [a, x] = C[i - 1], [b, y] = C[i]; return x + (y - x) * Math.log(r / a) / Math.log(b / a); };
+    const nm = []; for (const a of A1) for (const b of N1) nm.push(a + b); for (let i = nm.length - 1; i > 0; i--) { const j = Math.floor(q() * (i + 1)); [nm[i], nm[j]] = [nm[j], nm[i]]; }
+    this.l = Array.from({ length: BOTN }, (_, i) => {
+      const s = top(i + 1) * (.96 + q() * .08), k = i < 60 ? .3 : i < 300 ? .6 : 1, w = Array.from({ length: D }, () => q() < (i < 60 ? 0 : i < 300 ? .06 : .24) ? 0 : 1 - k / 2 + q() * k), t = w.reduce((a, b) => a + b, 0) || 1, h0 = i < 60 ? 5.5 + q() * 1.5 : 7 + q() * 9, h1 = Math.min(23.9, i < 60 ? 22.5 + q() * 1.4 : h0 + 3 + q() * 8);
+      return { n: nm[i], ic: FACES[Math.floor(q() * 16)], a: h0 * 60, z: h1 * 60, d: w.map(x => Math.round(s * x / t)) };
+    });
+  },
+  // その時刻までの点。1日の中では、起きている時間に少しずつふえる
+  pts(b, now) { let p = 0; const ds = this.ds ||= seaDays().map(d => seaAt(d)); for (let i = 0; i < ds.length; i++) { const m = (now - ds[i]) / 6e4; if (m <= 0) break; p += m >= b.z ? b.d[i] : m <= b.a ? 0 : Math.floor(b.d[i] * (m - b.a) / (b.z - b.a)); } return p; }
+};
+const myPts = () => { let s = 0; for (const d of seaDays()) s += Math.min(86400, daySec(d)); return Math.floor(s / 60); };
+// いまの順位表（1分に1回だけ計算する）。同じ点なら、きみが上
+let rkC = null;
+const ranking = (now = Date.now()) => {
+  now = Math.min(now, seaEnd()); const me = myPts(), k = Math.floor(now / 6e4) + '|' + me; if (rkC?.k === k) return rkC; if (!Bots.l) Bots.make();
+  const l = Bots.l.map(b => ({ n: b.n, ic: b.ic, p: Bots.pts(b, now) })); l.push({ me: 1, p: me }); l.sort((a, b) => b.p - a.p || (b.me || 0) - (a.me || 0) || (a.n < b.n ? -1 : 1)); return rkC = { k, l, me, r: l.findIndex(x => x.me) + 1 };
+};
+const tierOf = r => TIERS.find(t => r <= t[0]);
+const rkc = { t: 'me', n: 50 };
+const rkRow = (x, i) => `<li class="${x.me ? 'me' : ''}${i < 3 ? ' r' + (i + 1) : ''}"><b>${i + 1}</b>${x.me ? avatar() : `<span class="av"><img src="${face(x.ic)}" alt="" width="320" height="320" loading="lazy"></span>`}<span>${x.me ? `${esc(P().name || 'きみ')}<em>きみ</em>` : `${x.n}<small>Bot</small>`}</span><i>${x.p.toLocaleString()}<small>pt</small></i></li>`;
+V.rank = {
+  tab: 'home',
+  html() {
+    const st = seaSt(), R = ranking(), t = tierOf(R.r), up = R.l[R.r - 2], ntc = M.me.get('n-s' + SEASON.n), left = seaEnd() - Date.now(), d = Math.floor(left / 864e5), h = Math.floor(left / 36e5) % 24, nx = [...TIERS].reverse().find(x => x[0] < R.r), nd = nx && R.l[nx[0] - 1].p - R.me;
+    const own = R.me ? `<b class="rkn">${R.r}<small>位</small></b>` : '<b class="rkn no">—</b>';
+    const say = st === 'pre' ? `${mdw(SEASON.a)}の0時に、スタートするよ。` : st === 'sum' ? `シーズン${SEASON.n}は終わり！ いま、集計しているよ。<br>結果は、0時${RWAIT}分ごろ「お知らせボックス」に届くよ。` : st === 'end' ? `シーズン${SEASON.n}は終わったよ。おつかれさま！` : !R.me ? '勉強を1分はかると、参加できるよ。' : R.r === 1 ? 'いま、いちばん上！ このまま走りぬけよう。' : `${up && up.p > R.me ? `あと<b>${(up.p - R.me).toLocaleString()}pt</b>で${R.r - 1}位。` : ''}${nx && R.r > 4 ? `${nx[1]}まで、あと<b>${Math.max(1, nd).toLocaleString()}pt</b>だよ。` : ''}`;
+    const list = rkc.t === 'me' ? R.l.slice(Math.max(0, R.r - 4), R.r + 3).map((x, i) => rkRow(x, Math.max(0, R.r - 4) + i)).join('') : R.l.slice(0, rkc.n).map(rkRow).join('');
+    return `<header class="hd rkh">${ibtn('go:home', 'ホームへ', 'left')}<h1 class="vh">フワリン学習ランキング</h1></header><div class="rkl"><img src="img/ranking.webp" alt="フワリン学習ランキング" width="900" height="654"></div>
+    <p class="rks"><b>シーズン${SEASON.n}</b><span>${md(SEASON.a)}〜${md(SEASON.z)}</span>${st === 'on' ? `<span class="lf">のこり${d ? `${d}日` : ''}${h}時間</span>` : `<span class="lf">${{ pre: 'もうすぐ', sum: '集計中', end: '終わり' }[st]}</span>`}</p>
+    <div class="two"><div><section class="rkm">${avatar('lg')}<div><small>${st === 'end' || st === 'sum' ? 'さいごの順位' : 'きみの順位'}</small>${own}</div><p class="rkp"><b>${R.me.toLocaleString()}</b>pt</p><p class="rkt">${say}</p>${ntc && !ntc.got && ntc.em ? btn('box:news', 'お知らせボックスを見る', 'bell', 'pri') : st === 'on' ? btn('go:timer', '勉強をはじめる', 'play', 'pri') : ''}</section>
+    <h2>もらえるエンブレム</h2><ul class="rke">${TIERS.map(([n, l]) => `<li class="${st !== 'pre' && R.me && t && t[0] === n ? 'on' : ''}">${embSvg(`s${SEASON.n}-${n}`)}<small>${l}</small></li>`).join('')}</ul>
+    <div class="folds">${fold('rkr', 'ルール', '1分勉強で、1pt', `<ul class="dots2"><li><b>戦う相手は、全員Bot（コンピューター）です。</b>ほかの人の名前や点が、出ることはありません。</li><li>勉強1分で、1pt。タイマー・本番タイマー・問題・カードなど、記録に残った時間がぜんぶ入ります。</li><li>ブーストメーターを使っても、ランキングの点は変わりません。</li><li>期間は、${mdw(SEASON.a)}の0時から${mdw(SEASON.z)}の24時まで。終わってから${RWAIT}分後に、順位のエンブレムが「お知らせボックス」に届きます。</li><li>エンブレムは、いちばん上のものを1つもらえます。プロフィールにかざれます。</li></ul>`)}</div></div>
+    <div><div class="h2r rkq"><h2>順位表</h2>${seg('rkt', rkc.t, [['me', '自分のまわり'], ['top', 'トップ']])}</div>${st === 'pre' ? '<p class="mut">スタートすると、ここに出るよ。</p>' : `<ol class="rko">${list}</ol>${rkc.t === 'top' && rkc.n < R.l.length ? `<div class="act c">${btn('rkmore', 'もっと見る', '')}</div>` : ''}<p class="mut">ぜんぶで${(BOTN + 1).toLocaleString()}人（きみと、Bot ${BOTN}）</p>`}</div></div>`;
+  },
+  init() { clearInterval(rkc.z); rkc.z = setInterval(() => { if (view === 'rank' && !document.hidden && rkC && rkC.k.split('|')[0] !== String(Math.floor(Math.min(Date.now(), seaEnd()) / 6e4))) redraw(); }, 5000); }, leave() { clearInterval(rkc.z); }
+};
+A.rkt = (e, t) => { rkc.t = t; rkc.n = 50; draw('^', '.rko'); }; A.rkmore = () => { rkc.n += 50; draw(); };
+// 終わって10分たったら、結果をお知らせボックスへ（1回だけ）
+const seaDone = () => {
+  if (seaSt() !== 'end' || sent('n-s' + SEASON.n) || Store.demo) return; const R = ranking(); if (!R.me) return; const t = tierOf(R.r);
+  notice('s' + SEASON.n, `ランキング シーズン${SEASON.n}の結果`, `きみの順位は、${R.r}位（${R.me.toLocaleString()}pt）でした。\n${t ? `${t[1]}のエンブレムを、どうぞ！ プロフィールにかざれるよ。` : 'さいごまで、おつかれさま！ 次のシーズンも、いっしょにがんばろう。'}`, { at: seaEnd() + RWAIT * 6e4, ic: 'trophy', ...(t ? { em: `s${SEASON.n}-${t[0]}` } : {}) }); if (P().done && !document.hidden) toast('ランキングの結果が、お知らせボックスに届いたよ');
+};
+const giveEmb = id => { if (!M.me.has('e-' + id)) Store.put('me', { id: 'e-' + id, k: 'emb', at: Date.now() }); };
+A.getem = (e, id) => { const n = M.me.get(id); if (!n?.em) return; giveEmb(n.em); Store.put('me', { ...n, rd: 1, got: 1 }); openSheet('gotem', n.em); Snd.say('sparkle', .2); };
+SH.gotem = id => { const l = P().em || [], on = l.includes(id); return { title: 'エンブレムをもらったよ！', cls: 'buy got', html: `<div class="byb"><div class="gfb emx">${embSvg(id)}${spks(12, 30, 60)}</div><h3>${embName(id)}</h3><p class="byq">${on ? 'プロフィールに、かざっているよ。' : 'プロフィールに、かざる？'}</p></div><div class="act c">${btn('close', on ? 'とじる' : 'あとで')}${on ? '' : l.filter(embOwn).length < 5 ? btn('emon:' + id, 'かざる', '', 'pri big') : btn('sheet:emset', 'えらびなおす', '', 'pri big')}</div>` }; };

@@ -5,9 +5,9 @@
 // 音の設定は端末ごと（学校のタブレットと家のスマホで変えられるように、プロフィールには入れない）
 const NKEY = 'study-fuwari-sound', NDEF = { bgm: 1, se: 1, vo: 1, bv: 40 };
 // フワリンの声は3つ（ふつう・なやんでいるとき・うれしいとき）。表情で決める
-const VOICE = { question: 'fuwa2', sad: 'fuwa2', cry: 'fuwa2', panic: 'fuwa2', love: 'fuwa3', sparkle: 'fuwa3', grin: 'fuwa3' }, SONG = ['bgm', 'title'];
+const VOICE = { question: 'fuwa2', sad: 'fuwa2', cry: 'fuwa2', panic: 'fuwa2', love: 'fuwa3', sparkle: 'fuwa3', grin: 'fuwa3' }, SONG = ['bgm', 'title', 'shop'];
 const Snd = {
-  o: { ...NDEF }, b: {}, q: {}, no: {}, src: null, g: null, k: 'bgm', v: 0, pos: { bgm: 0, title: 0 }, t0: 0, on: 0, dk: 0, cv: 0, tp: 0,
+  o: { ...NDEF }, b: {}, q: {}, no: {}, src: null, g: null, k: 'bgm', v: 0, pos: { bgm: 0, title: 0, shop: 0 }, t0: 0, on: 0, dk: 0, cv: 0, tp: 0,
   init() { try { const o = JSON.parse(localStorage.getItem(NKEY) || '{}'); Object.assign(this.o, 'se' in o ? { vo: o.se } : {}, o); } catch (e) { } },     // 声ができる前に音を止めていた人には、声も止めておく
   set(o) { Object.assign(this.o, o); try { localStorage.setItem(NKEY, JSON.stringify(this.o)); } catch (e) { } this.sync(); },
   // ファイルを読んで、鳴らせる形にしておく。BGMは長いので、軽い形（32kHz）のままで持つ
@@ -39,19 +39,21 @@ const Snd = {
     if (!this.on || !this.o.bgm || document.hidden || Amb.src || Ttl.on && (Ttl.lg || Ttl.go) || this.busy()) return 0;
     return this.vol() * (this.dk ? .15 : 1);
   },
-  sync() {        // 0.25秒ごと（timer.js の時計）と、設定をかえたときに呼ぶ。タイトル画面のあいだだけ、タイトルの曲にかわる
-    const v = this.want(), k = Ttl.on && Amb.k !== 'cafe' ? 'title' : 'bgm'; if (v === this.v && (!v || this.src && k === this.k)) return;
+  sync() {        // 0.25秒ごと（timer.js の時計）と、設定をかえたときに呼ぶ。タイトル画面ではタイトルの曲、ショップではショップの曲にかわる
+    const v = this.want(), k = Amb.k === 'cafe' ? 'bgm' : Ttl.on ? 'title' : view === 'shop' ? 'shop' : 'bgm'; this.free(v); if (v === this.v && (!v || this.src && k === this.k)) return;
     try {
       const t = actx.currentTime, to = (x, sec) => { const p = this.g.gain, n = p.value; p.cancelScheduledValues(t); p.setValueAtTime(n, t); p.linearRampToValueAtTime(x, t + sec); };
-      if (this.src && (!v || k !== this.k)) { const o = this.k, z = o === 'title' && !document.hidden ? 1.1 : .5; this.pos[o] = (this.pos[o] + t - this.t0) % this.src.buffer.duration; to(0, z); this.src.stop(t + z + .1); this.src = null; }
+      if (this.src && (!v || k !== this.k)) { const o = this.k, z = document.hidden ? .5 : o === 'title' ? 1.1 : v ? .7 : .5; this.pos[o] = (this.pos[o] + t - this.t0) % this.src.buffer.duration; to(0, z); this.src.stop(t + z + .1); this.src = null; }
       if (v && !this.b[k]) { this.v = 0; if (!navigator.connection?.saveData) this.load(k); return; }
       if (v && this.src) to(v, .4);
-      else if (v) { const s = this.src = actx.createBufferSource(); this.g = actx.createGain(); s.buffer = this.b[k]; s.loop = true; this.g.gain.value = 0; s.connect(this.g).connect(actx.destination); s.start(t, this.pos[k]); this.t0 = t; to(v, k === 'title' ? .3 : 1.6); }
+      else if (v) { const s = this.src = actx.createBufferSource(); this.g = actx.createGain(); s.buffer = this.b[k]; s.loop = true; this.g.gain.value = 0; s.connect(this.g).connect(actx.destination); s.start(t, this.pos[k]); this.t0 = t; to(v, k === 'title' ? .3 : k === 'shop' ? .8 : 1.6); }
       this.k = k;
     } catch (e) { this.src = null; }
     this.v = v;
   },
-  duck(v) { this.dk = v; this.sync(); }
+  duck(v) { this.dk = v; this.sync(); },
+  // 集中しているあいだは曲を流さないので、手ばなしておく（曲は大きい。iPadなどは、重いページを裏で勝手にとじることがある）。休けいになったら、また読む
+  free(v) { if (v || !this.busy()) { this.fa = 0; return; } const t = performance.now(); if (!this.fa) { this.fa = t; return; } if (t - this.fa < 8000 || this.src) return; SONG.forEach(k => { delete this.b[k]; delete this.q[k]; }); Ld.free(); }
 };
 Snd.init();
 // ブラウザの決まりで、最初にさわったときから音を出せる。電話などで止まったあとも、さわるともどる
@@ -104,20 +106,17 @@ const Ld = {
     };
     if (this.u) go(); else this.get().then(ok => { if (ok && performance.now() - t0 < ms * .6) go(); });
   },
+  free() { const v = this.v; if (v && !v.isConnected) { this.v = null; v.removeAttribute('src'); v.load(); } },
   fin(d) { const m = $('.ldm', d); m?.classList.add('fin'); const v = this.v; if (v?.isConnected) try { v.wt = 0; v.currentTime = Math.max(v.currentTime, LDS - .35); v.playbackRate = 1; } catch (e) { } }
 };
 // きまった時間だけ流す。さわるととばせる
 const ldShow = (t, ms) => new Promise(ok => { let z = 0; const end = () => { clearTimeout(z); Stg.fn = null; ok(); }, d = Stg.open('ldf', Ld.html(t, '<small class="skp">タップでとばす</small>'), end, t); if (Mo.calm) ms = Math.min(ms, 1100); Ld.run(d, ms); z = setTimeout(end, ms); });
 
 // ---- 着がえ・もようがえ ----
-// 品をえらぶ → 着替える → 本当に購入しますか？ → 購入しました！ 今着替えますか？ → 着替えています → おひろめ
-const isWear = it => it.k.length > 1, itPic = it => `<span class="itp ${isWear(it) ? 'w' : 'r'}">${isWear(it) && it.k !== 'back' ? `<img src="${face('smile')}" alt="" width="320" height="320">` : ''}${itemSvg(it)}</span>`;
-const itOf = id => ITEMS.find(i => i.id === id), itOwn = it => it.p === 0 || Pet().own.includes(it.id), itOn = it => (isWear(it) ? Pet().wear : Pet().room)[it.k] === it.id, itLock = it => !itOwn(it) && !!it.alt && altitude() < it.alt;
-SH.buy = id => { const it = itOf(id), p = points(); if (!it || itOwn(it) || itLock(it) || p < it.p) return; return { title: '本当に購入しますか？', cls: 'buy', html: `<div class="byb">${itPic(it)}<h3>${it.name}</h3><p class="byp"><span>${p.toLocaleString()}<small>pt</small></span>${ic('right')}<b>${(p - it.p).toLocaleString()}<small>pt</small></b></p><p class="mut">${it.p}ポイントを使います。</p></div><div class="act c">${btn('close', 'やめる')}${btn('buy:' + id, '購入する', '', 'pri big')}</div>` }; };
-SH.bought = id => { const it = itOf(id), w = isWear(it); return { title: '購入しました！', cls: 'buy got', html: `<div class="byb">${itPic(it)}${hana('byh')}<h3>${it.name}</h3><p class="byq">${w ? '今着替えますか？' : '今かざりますか？'}</p></div><div class="act c">${btn('close', 'あとで')}${btn('dress:' + id, w ? '着替える' : 'かざる', '', 'pri big')}</div>` }; };
-A.buy = (e, id) => { const it = itOf(id); if (!it || itOwn(it) || itLock(it) || points() < it.p) { closeSheet(); return; } const pt = clone(Pet()); pt.own.push(id); pt.spent += it.p; Store.put('me', pt); rm.msg = { f: 'love', t: `${it.name}だ！ ありがとう。` }; Mo.sh = '+'; openSheet('bought', id); };
-// 「着替える」：まだ持っていない品は、先に買うかをきく
-A.wearit = (e, id) => { const it = itOf(id); if (!it || itOn(it)) return; if (itOwn(it)) A.dress(e, id); else openSheet('buy', id); };
+// ショップで交換 → プレゼントボックスでうけとる（ここまで shop.js）→ 今着替えますか？ → 着替えています → おひろめ
+const isWear = it => it.k.length > 1 && it.k in KN, itPic = (it, solo) => `<span class="itp ${isWear(it) ? 'w' : it.k in KN ? 'r' : 'g'}${solo ? ' so' : ''}">${!solo && isWear(it) && it.k !== 'back' ? `<img src="${face('smile')}" alt="" width="320" height="320">` : ''}${itemSvg(it, solo)}</span>`;
+const itOf = id => ITEMS.find(i => i.id === id) || GOODS.find(i => i.id === id), itOwn = it => it.p === 0 && !it.nb || Pet().own.includes(it.id), itOn = it => (it.k === 'fr' ? Pet().fr : (isWear(it) ? Pet().wear : Pet().room)[it.k]) === it.id, itLock = it => !itOwn(it) && !!it.alt && altitude() < it.alt;
+A.wearit = (e, id) => { const it = itOf(id); if (it && itOwn(it) && !itOn(it)) A.dress(e, id); };
 A.unwear = (e, id) => { const it = itOf(id), pt = clone(Pet()), w = isWear(it) ? pt.wear : pt.room; if (w[it.k] !== id || it.k === 'w' || it.k === 'f') return; delete w[it.k]; rm.msg = { f: 'smile', t: isWear(it) ? 'かるくなった！' : '部屋がすっきりしたね。' }; Store.put('me', pt); };
 A.dress = async (e, id) => {
   const it = itOf(id); if (!it || !itOwn(it) || Stg.fn) return; const w = isWear(it), pt = clone(Pet()); closeSheet();
@@ -148,6 +147,7 @@ const AW = '#fff', ART = {       // 0 0 400 420。下の40くらいは、地面�
 };
 // 着いた場所のけしき：空・目じるし・手前の地面や雲や地球
 function arScene(m, h = new Date().getHours()) {
+  const co = cosOf(m); if (co) return `<svg class="arsk" viewBox="0 0 800 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${cosSky(co, 'arS', 11)}</svg><svg class="arma" viewBox="0 0 400 420" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${co.art}</svg><svg class="arfg" viewBox="0 0 800 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 146h800v20H0z" fill="#6a86c4"/>${[[60, 118, 1.4], [226, 138, 1.6], [400, 122, 1.5], [572, 140, 1.6], [742, 116, 1.4]].map(([x, y, s]) => cloud(x, y, s, 1, '#8fa9dc', '#6a86c4')).join('')}</svg>`;
   const t = skyOf(h), nt = t === 'night', sp = m >= 1e5, hi = m >= 8849, [a, b] = sp ? SKY.space : hi && !nt ? SKY.high : SKY[t], cc = nt || sp ? '#8fa9dc' : t === 'pm' ? '#ffe9dc' : '#fff', cs = nt || sp ? '#6a86c4' : t === 'pm' ? '#f3b9a4' : '#cfe6fa';
   const bg = `<svg class="arsk" viewBox="0 0 800 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="arS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="800" height="520" fill="url(#arS)"/>${nt || sp || m >= 25000 ? stars(sp ? 120 : 70, 11, sp ? 520 : 340) : ''}${sp ? '' : cloud(276, 92, .5, .6, cc, cs) + cloud(520, 170, .62, .7, cc, cs) + cloud(130, 210, .8, .7, cc, cs) + cloud(690, 90, .8, .7, cc, cs)}</svg>`;
   const G = nt ? ['#1c3b6b', '#142c55'] : ['#7cc7a0', '#3f9b6b'], fg = m < 8849 ? `<path d="M0 60q200-52 420-18t380-14v132H0z" fill="${G[0]}"/><path d="M0 92q220-38 440-10t360-10v88H0z" fill="${G[1]}"/>${m < 3776 ? Array.from({ length: 26 }, (_, i) => { const x = i * 31 + 4, y = 24 + i * 37 % 34; return `<rect x="${x}" y="${y}" width="24" height="${110 - y}" rx="2" fill="${nt ? '#41568c' : i % 3 ? '#eaf2fa' : '#cfdfef'}"/><path d="M${x + 5} ${y + 8}h5v6h-5zM${x + 14} ${y + 8}h5v6h-5zM${x + 5} ${y + 20}h5v6h-5zM${x + 14} ${y + 20}h5v6h-5z" fill="${nt ? '#ffe08a' : '#8fb4d8'}"/>`; }).join('') + `<path d="M0 104q220-26 440-6t360-8v70H0z" fill="${G[1]}"/>` : ''}`
@@ -170,8 +170,8 @@ const Arr = {
     const name = [...m.n], fs = Math.min(8.4, 78 / name.length);
     await new Promise(ok => {
       const d = Stg.open('arv' + (calm || !im ? ' hit still' : ''), `<div class="arn">${arScene(m.m)}</div><canvas aria-hidden="true"></canvas><i class="spd"></i><div class="arf">${fuwa('sparkle')}${spks(12, 40, 66)}</div>
-        <div class="bnd"><div><small>高度 ${altTxt(m.m)}</small><b style="--fs:${fs}vw">${name.map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</b></div><em>到着！</em></div>
-        <div class="arb" role="status"><p><span class="vh">${m.n}に到着！</span>${fwa([via.length && `${via.join('と、')}も通りすぎたよ。`, it.length && `部屋に「${it[0].name}」${it.length > 1 ? 'など' : ''}が登場！`].filter(Boolean).join('<br>') || (m.m >= 1e5 ? '宇宙だ！' : 'やったね！ ここまでのぼれたよ。'))}</p>${btn('stgn', 'つづける', '', 'pri big')}</div><i class="flh"></i>`, ok, `${m.n}に到着`);
+        <div class="bnd"><div><small>${m.m > 4e5 ? `地球から 約${altTxt(m.m)}` : `高度 ${altTxt(m.m)}`}</small><b style="--fs:${fs}vw">${name.map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</b></div><em>到着！</em></div>
+        <div class="arb" role="status"><p><span class="vh">${m.n}に到着！</span>${fwa([via.length && `${via.join('と、')}も通りすぎたよ。`, cosOf(m.m)?.t, it.length && `ショップに「${it[0].name}」${it.length > 1 ? 'など' : ''}が登場！`].filter(Boolean).join('<br>') || (m.m >= 1e5 ? '宇宙だ！' : 'やったね！ ここまでのぼれたよ。'))}</p>${btn('stgn', 'つづける', '', 'pri big')}</div><i class="flh"></i>`, ok, `${m.n}に到着`);
       if (!calm && im) this.crash(d, im, W, H); else { Snd.duck(1); Snd.say('sparkle', .3); }
     });
     this.on = 0; Stg.close(); Snd.duck(0); if (view === 'home' || view === 'room') redraw();
@@ -209,14 +209,14 @@ const Arr = {
 A.arv = (e, m) => { const x = MARKS.find(k => k.m === +m); if (x && altitude() >= x.m) Arr.show(x.m - 1, x.m); };          // 部屋の「のぼってきた空」から、もう一度見る
 
 // ---- ロゴとタイトル画面 ----
-// ひらいたときに出す（ロゴ→タイトル）。タイマーが動いているときと、30分以内にひらきなおしたときは出さない
+// ひらいたときに出す（ロゴ→タイトル）。タイマーが動いているとき・はかった時間が残っているときと、30分以内にひらきなおしたときは出さない
 const IKEY = 'study-fuwari-in';
 // ロゴの文字（Noto Serif JP の字の形を、線にしたもの。どの端末でも同じに見える）
 const GRP = `<svg viewBox="39 -814 7874 1077" aria-hidden="true"><path d="M43 0V-33L200 -49H244L403 -33V0ZM134 0Q136 -86 136 -173Q137 -260 137 -349V-394Q137 -483 136 -570Q136 -657 134 -744H296Q294 -658 294 -570Q293 -481 293 -389V-360Q293 -265 294 -176Q294 -87 296 0ZM215 -361V-397H465V-361ZM452 -254 437 -365V-395L452 -503H500V-254ZM43 -710V-744H215V-696H200ZM560 -548 507 -743 586 -705H215V-744H615V-548ZM885 17Q811 17 768 -29Q726 -75 727 -188L730 -501L761 -478L658 -497V-524L869 -551L882 -541L876 -391V-176Q876 -113 898 -88Q920 -64 959 -64Q1001 -64 1038 -90Q1074 -117 1102 -157L1138 -103H1085Q1048 -51 998 -17Q949 17 885 17ZM1076 13 1071 -108V-111L1074 -484L1005 -497V-519L1213 -551L1224 -541L1220 -391V-35L1286 -29V1ZM1539 3 1346 -541H1498L1630 -116L1615 -115L1619 -127L1756 -541H1830L1977 -115H1959L1963 -126L2087 -541H2134L1948 3H1884L1732 -443H1763L1755 -423L1602 3ZM1307 -511V-541H1592V-511L1461 -499H1411ZM1670 -511V-541H1924V-511L1817 -499H1778ZM1989 -511V-541H2194V-511L2109 -499H2092ZM2374 17Q2311 17 2270 -19Q2229 -55 2229 -118Q2229 -163 2248 -196Q2267 -229 2313 -254Q2359 -280 2437 -302Q2476 -313 2526 -326Q2577 -339 2617 -349V-323Q2577 -313 2537 -302Q2497 -291 2473 -282Q2421 -260 2394 -226Q2366 -191 2366 -138Q2366 -93 2388 -70Q2409 -48 2445 -48Q2459 -48 2476 -55Q2494 -62 2518 -81Q2541 -100 2573 -136L2590 -81H2552Q2524 -50 2499 -28Q2474 -6 2444 6Q2415 17 2374 17ZM2657 16Q2603 16 2576 -14Q2548 -43 2540 -92V-95V-387Q2540 -440 2530 -470Q2521 -499 2498 -511Q2476 -523 2438 -523Q2413 -523 2386 -518Q2360 -512 2323 -498L2390 -523L2381 -446Q2379 -398 2358 -378Q2338 -359 2311 -359Q2259 -359 2246 -408Q2254 -477 2316 -517Q2378 -557 2489 -557Q2593 -557 2639 -510Q2685 -463 2685 -357V-91Q2685 -60 2693 -48Q2701 -35 2716 -35Q2728 -35 2738 -43Q2748 -51 2761 -71L2779 -58Q2760 -19 2731 -2Q2702 16 2657 16ZM2828 0V-30L2935 -42H3033L3143 -30V0ZM2896 0Q2897 -26 2898 -68Q2898 -110 2898 -156Q2899 -202 2899 -236V-316Q2899 -366 2898 -398Q2898 -429 2896 -465L2820 -473V-497L3027 -556L3040 -547L3048 -404V-403V-236Q3048 -202 3048 -156Q3049 -110 3050 -68Q3050 -26 3051 0ZM3048 -321 3012 -383H3041Q3055 -440 3082 -479Q3109 -518 3142 -538Q3175 -557 3207 -557Q3242 -557 3268 -541Q3294 -525 3301 -484Q3300 -452 3284 -430Q3267 -407 3231 -407Q3205 -407 3186 -422Q3166 -437 3147 -464L3124 -491L3158 -485Q3118 -461 3092 -423Q3065 -385 3048 -321ZM3356 0V-30L3462 -41H3532L3640 -30V0ZM3423 0Q3424 -26 3424 -68Q3425 -110 3426 -156Q3426 -202 3426 -236V-313Q3426 -363 3426 -398Q3425 -433 3423 -468L3347 -475V-500L3566 -556L3578 -547L3575 -390V-236Q3575 -202 3576 -156Q3576 -110 3577 -68Q3578 -26 3579 0ZM3496 -655Q3463 -655 3439 -676Q3415 -698 3415 -733Q3415 -767 3439 -788Q3463 -810 3496 -810Q3530 -810 3554 -788Q3577 -767 3577 -733Q3577 -698 3554 -676Q3530 -655 3496 -655ZM3720 0V-30L3825 -41H3896L4003 -30V0ZM3788 0Q3789 -26 3790 -68Q3790 -110 3790 -156Q3791 -202 3791 -236V-316Q3791 -365 3790 -397Q3790 -429 3788 -465L3712 -473V-497L3919 -556L3932 -547L3940 -435V-432V-236Q3940 -202 3940 -156Q3941 -110 3942 -68Q3942 -26 3943 0ZM4067 0V-30L4170 -41H4240L4349 -30V0ZM4133 0Q4134 -26 4134 -68Q4135 -109 4136 -155Q4136 -201 4136 -236V-376Q4136 -437 4118 -462Q4099 -486 4063 -486Q4033 -486 3990 -462Q3947 -438 3904 -386L3900 -431H3916Q3973 -504 4023 -530Q4073 -557 4127 -557Q4197 -557 4240 -510Q4284 -464 4284 -365V-236Q4284 -201 4284 -155Q4285 -109 4286 -68Q4287 -26 4288 0ZM5092 19Q4975 19 4886 -28Q4798 -76 4748 -164Q4699 -252 4699 -374Q4699 -494 4750 -581Q4800 -668 4890 -716Q4980 -763 5098 -763Q5164 -763 5216 -749Q5269 -735 5315 -709L5312 -529H5253L5197 -736L5275 -707V-665Q5234 -698 5198 -712Q5163 -726 5118 -726Q5046 -726 4988 -687Q4930 -648 4896 -569Q4863 -490 4863 -372Q4863 -262 4896 -182Q4928 -103 4984 -60Q5039 -18 5109 -18Q5144 -18 5176 -25Q5208 -32 5239 -44L5187 -14V-100Q5187 -167 5186 -232Q5185 -296 5183 -364H5338Q5337 -300 5336 -234Q5334 -169 5334 -96V-46Q5276 -12 5219 4Q5162 19 5092 19ZM5076 -331V-364H5400V-331L5277 -315H5215ZM5464 0V-30L5571 -42H5669L5779 -30V0ZM5532 0Q5533 -26 5534 -68Q5534 -110 5534 -156Q5535 -202 5535 -236V-316Q5535 -366 5534 -398Q5534 -429 5532 -465L5456 -473V-497L5663 -556L5676 -547L5684 -404V-403V-236Q5684 -202 5684 -156Q5685 -110 5686 -68Q5686 -26 5687 0ZM5684 -321 5648 -383H5677Q5691 -440 5718 -479Q5745 -518 5778 -538Q5811 -557 5843 -557Q5878 -557 5904 -541Q5930 -525 5937 -484Q5936 -452 5920 -430Q5903 -407 5867 -407Q5841 -407 5822 -422Q5802 -437 5783 -464L5760 -491L5794 -485Q5754 -461 5728 -423Q5701 -385 5684 -321ZM6247 17Q6165 17 6102 -18Q6040 -54 6005 -120Q5970 -185 5970 -273Q5970 -362 6008 -426Q6045 -489 6108 -523Q6172 -557 6247 -557Q6324 -557 6387 -524Q6450 -490 6488 -426Q6526 -363 6526 -273Q6526 -184 6490 -119Q6455 -54 6392 -18Q6330 17 6247 17ZM6247 -18Q6305 -18 6336 -80Q6367 -143 6367 -271Q6367 -400 6336 -462Q6305 -523 6247 -523Q6191 -523 6160 -462Q6128 -400 6128 -271Q6128 -143 6160 -80Q6191 -18 6247 -18ZM6831 17Q6757 17 6714 -29Q6672 -75 6673 -188L6676 -501L6707 -478L6604 -497V-524L6815 -551L6828 -541L6822 -391V-176Q6822 -113 6844 -88Q6866 -64 6905 -64Q6947 -64 6984 -90Q7020 -117 7048 -157L7084 -103H7031Q6994 -51 6944 -17Q6895 17 6831 17ZM7022 13 7017 -108V-111L7020 -484L6951 -497V-519L7159 -551L7170 -541L7166 -391V-35L7232 -29V1ZM7302 259V230L7410 220H7501L7603 230V259ZM7371 259Q7372 215 7372 172Q7373 128 7374 86Q7374 45 7374 10V-314Q7374 -364 7374 -396Q7373 -429 7371 -465L7295 -473V-497L7499 -556L7512 -546L7521 -467L7523 -462V-75L7521 -61V10Q7521 44 7522 86Q7522 127 7522 171Q7523 215 7524 259ZM7669 17Q7620 17 7577 -7Q7534 -31 7498 -84H7486L7506 -96Q7531 -69 7556 -60Q7581 -50 7614 -50Q7654 -50 7684 -71Q7715 -92 7732 -141Q7750 -190 7750 -273Q7750 -393 7715 -442Q7680 -492 7620 -492Q7590 -492 7562 -480Q7534 -468 7498 -427L7483 -441H7490Q7528 -502 7580 -530Q7632 -557 7691 -557Q7753 -557 7802 -524Q7851 -492 7880 -428Q7909 -365 7909 -274Q7909 -184 7876 -119Q7844 -54 7790 -18Q7735 17 7669 17Z"/></svg>`;
 const Ttl = {
   on: 0, lg: 0, p: Promise.resolve(), ok: null,
-  need(st) { if (st || T.run || X?.run) return false; try { return !(Date.now() - (+sessionStorage.getItem(IKEY) || 0) < 18e5); } catch (e) { return true; } },
-  mark() { if (!Ttl.on) try { sessionStorage.setItem(IKEY, Date.now()); } catch (e) { } },
+  need(st) { if (st || !fresh() || X?.on && !X.fin) return false; try { return !(Date.now() - (+sessionStorage.getItem(IKEY) || 0) < 18e5); } catch (e) { return true; } },
+  mark() { if (!Ttl.on) try { sessionStorage.setItem(IKEY, Date.now()); } catch (e) { } },     // 1分ごと（timer.js）と、とじるときに
   // lg：先にロゴを出すか（「タイトルにもどる」では出さない）
   open(lg) {
     if (this.on) return this.p; let d = $('#ttl'); if (!d) { d = document.createElement('dialog'); d.id = 'ttl'; document.body.append(d); d.addEventListener('cancel', e => e.preventDefault()); d.addEventListener('keydown', e => { noEsc(e); if (this.lg && ['Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); this.skip(); } }); d.addEventListener('click', () => { if (this.lg) this.skip(); }); d.addEventListener('close', () => { if (this.on && !this.go) this.end(); }); }
@@ -243,7 +243,7 @@ const Ttl = {
   },
   draw() {
     const e = $('#ttA'); if (!e) return; const p = P(), y = p.done, s = Store.status, ac = !WEB && s !== 'local' && s !== 'memory';
-    const h = y ? `<p class="ttu">${ac ? '' : 'ゲスト：'}<b>${p.name ? esc(p.name) + 'さん' : 'おかえりなさい'}</b><span>高度 ${altTxt(altitude())}</span></p>${btn('ttin', 'つづきから', 'play', 'pri big')}<small>${ac ? 'Claudeアカウントに保存しています' : 'ゲストでログイン中。<br>記録はこの端末の中にあります'}</small>`
+    const h = y ? `<p class="ttu">${ac ? '' : 'ゲスト：'}<b>${p.name ? esc(p.name) + 'さん' : 'おかえりなさい'}</b><span>${altLb(altitude())} ${altTxt(altitude())}</span></p>${btn('ttin', 'つづきから', 'play', 'pri big')}<small>${ac ? 'Claudeアカウントに保存しています' : 'ゲストでログイン中。<br>記録はこの端末の中にあります'}</small>`
       : `${btn('ttin', ac ? 'はじめる' : 'ゲストログイン', 'play', 'pri big')}<small>${ac ? '記録は、あなたのClaudeアカウントに保存します' : '登録なしで、すぐに使えます。<br>記録はこの端末の中だけに保存します'}</small>`;
     if (h !== this.h) { this.h = h; e.innerHTML = h; } const o = sndAll(); $('#ttS').innerHTML = `<button type="button" class="btn" data-a="sndall" aria-pressed="${!!o}">${ic('sound')}<span>音 ${o ? 'オン' : 'オフ'}</span></button>`;
   },
