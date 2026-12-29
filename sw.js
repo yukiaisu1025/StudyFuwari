@@ -1,7 +1,7 @@
 // オフラインでも開けるように、アプリのファイルを端末に置いておく。
 // VERSION・FILES・SG・BGM・TITLE・SHOP は tools/make-sw.mjs が書きかえる（手で直さない）。
 // 問題データ（js/sg/）と、BGM・タイトルの曲・ショップの曲は大きいので別にして、使ったときに置く。アプリを直しても、中身が同じなら取りなおさない。
-const VERSION = 'd04c24cd1b';
+const VERSION = '1c4bff911d';
 const SG = 'c2dcdde453';
 const BGM = '4789078fb4';
 const TITLE = 'aea109850f';

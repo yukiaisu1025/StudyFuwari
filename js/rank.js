@@ -44,17 +44,24 @@ const Bots = {
   l: null,
   make() {
     const A1 = 'ねむい,もちもち,ふわふわ,きらきら,のんびり,はらぺこ,まじめな,ごきげん,しずかな,すばやい,あさがた,よふかし,おっとり,わくわく,ぽかぽか,ひらめき,こつこつ,ぴかぴか,もくもく,まんまる,にこにこ,てくてく,ほんきの,ゆるゆる,さすらい,はりきり,ころころ,すやすや,いつもの,とことん,ぐんぐん,ぽよぽよ'.split(','), N1 = 'ペンギン,こぐま,ひつじ,らっこ,ハムスター,ふくろう,きつね,たぬき,うさぎ,いるか,カピバラ,こねこ,しばいぬ,りす,ぱんだ,かめ,あざらし,ひよこ,もぐら,くじら,すずめ,こあら,やぎ,ことり,かわうそ,ドーナツ,おにぎり,プリン,メロンパン,たいやき,だいふく,みかん'.split(',');
-    const R = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, q = R(20261230 + SEASON.n), D = seaDays().length;
+    const R = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, q = R(20261230 + SEASON.n), y = R(3008 + SEASON.n), D = seaDays().length;
     // さいごの点のめやす（順位：点）。1分で1点
     const C = [[1, 4950], [3, 4600], [10, 3900], [50, 2900], [100, 2300], [200, 1650], [350, 1080], [500, 660], [750, 230], [999, 20]], top = r => { let i = 1; while (r > C[i][0]) i++; const [a, x] = C[i - 1], [b, y] = C[i]; return x + (y - x) * Math.log(r / a) / Math.log(b / a); };
     const nm = []; for (const a of A1) for (const b of N1) nm.push(a + b); for (let i = nm.length - 1; i > 0; i--) { const j = Math.floor(q() * (i + 1)); [nm[i], nm[j]] = [nm[j], nm[i]]; }
     this.l = Array.from({ length: BOTN }, (_, i) => {
-      const s = top(i + 1) * (.96 + q() * .08), k = i < 60 ? .3 : i < 300 ? .6 : 1, w = Array.from({ length: D }, () => q() < (i < 60 ? 0 : i < 300 ? .06 : .24) ? 0 : 1 - k / 2 + q() * k), t = w.reduce((a, b) => a + b, 0) || 1, h0 = i < 60 ? 5.5 + q() * 1.5 : 7 + q() * 9, h1 = Math.min(23.9, i < 60 ? 22.5 + q() * 1.4 : h0 + 3 + q() * 8);
-      return { n: nm[i], ic: FACES[Math.floor(q() * 16)], a: h0 * 60, z: h1 * 60, d: w.map(x => Math.round(s * x / t)) };
+      const s = top(i + 1) * (.96 + q() * .08), k = i < 60 ? .3 : i < 300 ? .6 : 1, w = Array.from({ length: D }, () => q() < (i < 60 ? 0 : i < 300 ? .06 : .24) ? 0 : 1 - k / 2 + q() * k), t = w.reduce((a, b) => a + b, 0) || 1, x0 = q(), x1 = q(), ic = FACES[Math.floor(q() * 16)], d = w.map(x => Math.round(s * x / t));
+      // Botが勉強するのは、朝8時ごろから夜中の3時まで（3時〜8時は、みんな寝ている）。o：0時をすぎても勉強する時間（分）、m：その日の点のうち夜中に取る分。1分に1点より速くはならないようにする
+      const o = y() < (i < 300 ? .6 : .4) ? 180 - Math.round(150 * y() ** 2) : 0, m = o ? d.map(v => Math.min(Math.round(v * (.12 + .16 * x1)), Math.floor(o * .8))) : d.map(() => 0), len = Math.max(...d) / .8;
+      let a = 480 + (i < 60 ? 60 : 480) * x0 ** 1.4, z = o ? 1440 : Math.min(1430, i < 60 ? 1350 + 80 * x1 : a + 180 + 480 * x1); if (z - a < len) { z = Math.min(1440, a + len); a = Math.max(480, z - len); }
+      return { n: nm[i], ic, a, z, o, m, d };
     });
   },
-  // その時刻までの点。1日の中では、起きている時間に少しずつふえる
-  pts(b, now) { let p = 0; const ds = this.ds ||= seaDays().map(d => seaAt(d)); for (let i = 0; i < ds.length; i++) { const m = (now - ds[i]) / 6e4; if (m <= 0) break; p += m >= b.z ? b.d[i] : m <= b.a ? 0 : Math.floor(b.d[i] * (m - b.a) / (b.z - b.a)); } return p; }
+  // その時刻までの点。0時から夜中の分、朝からその日の残りの分が、少しずつふえる
+  pts(b, now) {
+    let p = 0; const ds = this.ds ||= seaDays().map(d => seaAt(d));
+    for (let i = 0; i < ds.length; i++) { const t = (now - ds[i]) / 6e4; if (t <= 0) break; p += t >= b.z ? b.d[i] : (b.o ? Math.floor(b.m[i] * Math.min(1, t / b.o)) : 0) + (t <= b.a ? 0 : Math.floor((b.d[i] - b.m[i]) * (t - b.a) / (b.z - b.a))); }
+    return p;
+  }
 };
 const myPts = () => { let s = 0; for (const d of seaDays()) s += Math.min(86400, daySec(d)); return Math.floor(s / 60); };
 // いまの順位表（1分に1回だけ計算する）。同じ点なら、きみが上
@@ -77,7 +84,7 @@ V.rank = {
     <p class="rks"><b>シーズン${SEASON.n}</b><span>${md(SEASON.a)}〜${md(SEASON.z)}</span>${st === 'on' ? `<span class="lf">のこり${d ? `${d}日` : ''}${h}時間</span>` : `<span class="lf">${{ pre: 'もうすぐ', sum: '集計中', end: '終わり' }[st]}</span>`}</p>
     <div class="two"><div><section class="rkm">${avatar('lg')}<div><small>${st === 'end' || st === 'sum' ? 'さいごの順位' : 'きみの順位'}</small>${own}</div><p class="rkp"><b>${R.me.toLocaleString()}</b>pt</p><p class="rkt">${say}</p>${ntc && !ntc.got && ntc.em ? btn('box:news', 'お知らせボックスを見る', 'bell', 'pri') : st === 'on' ? btn('go:timer', '勉強をはじめる', 'play', 'pri') : ''}</section>
     <h2>もらえるエンブレム</h2><ul class="rke">${TIERS.map(([n, l]) => `<li class="${st !== 'pre' && R.me && t && t[0] === n ? 'on' : ''}">${embSvg(`s${SEASON.n}-${n}`)}<small>${l}</small></li>`).join('')}</ul>
-    <div class="folds">${fold('rkr', 'ルール', '1分勉強で、1pt', `<ul class="dots2"><li><b>戦う相手は、全員Bot（コンピューター）です。</b>ほかの人の名前や点が、出ることはありません。</li><li>勉強1分で、1pt。タイマー・本番タイマー・問題・カードなど、記録に残った時間がぜんぶ入ります。</li><li>ブーストメーターを使っても、ランキングの点は変わりません。</li><li>期間は、${mdw(SEASON.a)}の0時から${mdw(SEASON.z)}の24時まで。終わってから${RWAIT}分後に、順位のエンブレムが「お知らせボックス」に届きます。</li><li>エンブレムは、いちばん上のものを1つもらえます。プロフィールにかざれます。</li></ul>`)}</div></div>
+    <div class="folds">${fold('rkr', 'ルール', '1分勉強で、1pt', `<ul class="dots2"><li><b>戦う相手は、全員Bot（コンピューター）です。</b>ほかの人の名前や点が、出ることはありません。</li><li>Botが勉強するのは、朝8時ごろから夜中の3時まで。そのあいだ、順位が動きます。</li><li>勉強1分で、1pt。タイマー・本番タイマー・問題・カードなど、記録に残った時間がぜんぶ入ります。</li><li>ブーストメーターを使っても、ランキングの点は変わりません。</li><li>期間は、${mdw(SEASON.a)}の0時から${mdw(SEASON.z)}の24時まで。終わってから${RWAIT}分後に、順位のエンブレムが「お知らせボックス」に届きます。</li><li>エンブレムは、いちばん上のものを1つもらえます。プロフィールにかざれます。</li></ul>`)}</div></div>
     <div><div class="h2r rkq"><h2>順位表</h2>${seg('rkt', rkc.t, [['me', '自分のまわり'], ['top', 'トップ']])}</div>${st === 'pre' ? '<p class="mut">スタートすると、ここに出るよ。</p>' : `<ol class="rko">${list}</ol>${rkc.t === 'top' && rkc.n < R.l.length ? `<div class="act c">${btn('rkmore', 'もっと見る', '')}</div>` : ''}<p class="mut">ぜんぶで${(BOTN + 1).toLocaleString()}人（きみと、Bot ${BOTN}）</p>`}</div></div>`;
   },
   init() { clearInterval(rkc.z); rkc.z = setInterval(() => { if (view === 'rank' && !document.hidden && rkC && rkC.k.split('|')[0] !== String(Math.floor(Math.min(Date.now(), seaEnd()) / 6e4))) redraw(); }, 5000); }, leave() { clearInterval(rkc.z); }
