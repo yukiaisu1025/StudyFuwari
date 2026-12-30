@@ -9,12 +9,13 @@ const Bond = () => M.me.get('bond') || { id: 'bond' }, setBond = (o, q) => Store
 const cameOn = (b, d) => !!((b.lg?.[d.slice(0, 7)] || 0) >> (+d.slice(8) - 1) & 1);
 const LOSE = 6, SAFE = BP[3] - 1;                            // 3日目から1日に6ずつ下がる。IIIより下には、下がらない
 let bdC = null;
-const bondPt = () => {
+const bondPt0 = () => {
   const b = Bond(), t = today(), k = [t, b.u, M.days.size, totalMin(), dayMin(t)].join('|'); if (bdC?.k === k) return bdC.x;
   const l = [...M.days.values()].filter(d => d.s.length).map(d => d.id); for (const m in b.lg || {}) for (let i = 0; i < 31; i++) if (b.lg[m] >> i & 1) { l.push(`${m}-${pad(i + 1)}`); break; } l.sort();
   let x = 0, gap = 0; if (l.length) for (let d = l[0]; d <= t; d = addD(d, 1)) { const m = dayMin(d); if (m || cameOn(b, d)) { gap = 0; x += 5 + (m ? 3 : 0) + Math.min(25, Math.floor(m / 8)); } else if (d < t && ++gap >= 3 && x > SAFE) x = Math.max(SAFE, x - LOSE); x += b.sn?.[d]?.p || 0; }
   bdC = { k, x }; return x;
 };
+const bondPt = () => Math.max(0, bondPt0() + (adm()?.bx || 0));
 const bondRank = (x = bondPt()) => { let r = 1; while (r < 10 && x >= BP[r]) r++; return r; };
 const snack = p => { const b = Bond(), t = today(), s = b.sn?.[t] || { n: 0, p: 0 }; setBond({ sn: { ...b.sn, [t]: { n: s.n + 1, p: s.p + p } } }, true); setTimeout(bondSee); };
 // ランクが変わったら知らせる。上がったときは、プレゼントも届く
@@ -90,7 +91,8 @@ A.emsave = () => { setP({ em: ems }); closeSheet(); toast('エンブレムを保
 
 // ---- コードの入力 ----
 // コードそのものは、どこにも書いていない。入力した文字を、元にもどせない形（PBKDF2）にして、下のしるしとくらべる
-const CODES = [{ s: '95e8e16cc7415c7ba117d82021504a76', h: 'a4c2afc4be723eb5abf080f10bc54c383b0c372d9de69107c0d54b56f0cdeaab', n: 600000, em: 'admin' }];
+const CODES = [{ s: '95e8e16cc7415c7ba117d82021504a76', h: 'a4c2afc4be723eb5abf080f10bc54c383b0c372d9de69107c0d54b56f0cdeaab', n: 600000, em: 'admin' },
+  { s: '089d3f1e9761242fb56169f649f89848', h: '4cc817afdaef46a686dba595d23741123085b43ec569d0e519919bc8117c6417', n: 600000, adm: 1 }];                 // adm：管理者モード（admin.js）
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''), unhex = s => new Uint8Array(s.match(/../g).map(x => parseInt(x, 16)));
 const codeOf = async t => { t = t.normalize('NFKC').replace(/[\s\-‐-―ー]/g, '').toUpperCase(); if (!t || t.length > 64) return null; const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(t), 'PBKDF2', false, ['deriveBits']); for (const c of CODES) if (hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: unhex(c.s), iterations: c.n }, k, 256)) === c.h) return c; return null; };
 let cdN = 0, cdT = 0;
@@ -99,19 +101,19 @@ F.code = async (f, o) => {
   const er = t => { const e = $('#cdE'); if (e) e.textContent = t; }, b = $('.pri', f); if (!o.c.trim()) return er('コードを入れてね'); if (Date.now() < cdT) return er('何回もちがったので、少し待ってからためしてね');
   b.disabled = true; er(''); let c = null, ng = 0; try { c = await codeOf(o.c); } catch (e) { ng = 1; } b.disabled = false; if (!f.isConnected) return; if (ng) return er('この画面では、たしかめられませんでした');
   if (!c) { if (++cdN >= 5) { cdN = 0; cdT = Date.now() + 6e4; } return er('このコードは、つかえません。もう一度たしかめてね'); }
-  document.activeElement?.blur(); cdN = 0; if (M.me.has('e-' + c.em)) return er('このコードは、もう使っているよ'); giveEmb(c.em); openSheet('gotem', c.em); Snd.say('sparkle', .2);
+  document.activeElement?.blur(); cdN = 0; if (c.adm) { closeSheet(); admOn(); return; } if (M.me.has('e-' + c.em)) return er('このコードは、もう使っているよ'); giveEmb(c.em); openSheet('gotem', c.em); Snd.say('sparkle', .2);
 };
 
 // ---- 毎日の確認（ひらいたとき・日がかわったとき・30秒ごと） ----
 const daily2 = () => {
   if (Store.demo || !P().done || Store.remote && !(Store.synced.me && Store.synced.days)) return; const t = today(), b = Bond(), k = t.slice(0, 7);      // ほかの端末の記録がそろってから
   if (!cameOn(b, t)) setBond({ lg: { ...b.lg, [k]: (b.lg?.[k] || 0) | 1 << (+t.slice(8) - 1) } }, true);
-  if (!sent('g-v210')) gift('boost1', 'Ver 2.1.0のプレゼント', 1, 'v210');
+  if (!sent('g-v210') && !adm()) gift('boost1', 'Ver 2.1.0のプレゼント', 1, 'v210');
   guardUse(); bondSee.on = 1; bondSee(); seaDone(); notices().slice(40).forEach(n => n.rd && (!n.em || n.got) && Store.del('me', n.id));      // 古いお知らせは、40こまで
 };
 // 連続のおまもり：きのうまでに勉強できなかった日があって、おまもりがたりるなら、自動で使う
 const guardUse = () => {
-  const n = bagN('guard'); if (!n) return; const q = clone(Pet()), miss = []; let d = addD(today(), -1), z = 0; for (; !(daySec(d) >= 60); d = addD(d, -1)) { if (!isOff(d) && !q.gd.includes(d)) miss.push(d); if (miss.length > n || ++z > 6) return; }
+  const n = bagN('guard'); if (!n || adm()) return; const q = clone(Pet()), miss = []; let d = addD(today(), -1), z = 0; for (; !(daySec(d) >= 60); d = addD(d, -1)) { if (!isOff(d) && !q.gd.includes(d)) miss.push(d); if (miss.length > n || ++z > 6) return; }
   if (!miss.length) return; const s = streak(d); if (s < 2) return; q.gd = [...q.gd, ...miss]; q.bag.guard -= miss.length; if (!q.bag.guard) delete q.bag.guard; Store.put('me', q, true);
   notice('gd' + miss[0], 'おまもりが、連続をまもったよ', `${miss.reverse().map(md).join('・')}はお休みだったけど、「連続のおまもり」のおかげで、${s}日連続のままだよ。\nおまもりは、のこり${bagN('guard')}こ。`, { ic: 'guard', go: ['shop:use', 'ショップへ'] });
 };

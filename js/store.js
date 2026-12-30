@@ -120,10 +120,10 @@ const Store = {
     for (const c of COLS) for (const id of [...M[c].keys()]) this.del(c, id);
     await this.flush();
   },
-  export() { const o = { app: 'StudyFuwari', v: 1, at: new Date().toISOString() }; COLS.forEach(c => o[c] = [...M[c].values()]); return o; },
+  export() { const o = { app: 'StudyFuwari', v: 1, at: new Date().toISOString() }; COLS.forEach(c => o[c] = c === 'me' ? admBase() : [...M[c].values()]); return o; },
   import(o) {
     if (o?.app !== 'StudyFuwari') throw new Error('このアプリのバックアップではありません');
-    let n = 0; COLS.forEach(c => (Array.isArray(o[c]) ? o[c] : []).forEach(d => { if (d && typeof d.id === 'string' && !d.del) { this.put(c, clone(d), true); n++; } }));
+    let n = 0; COLS.forEach(c => (Array.isArray(o[c]) ? o[c] : []).forEach(d => { if (d && typeof d.id === 'string' && !d.del && d.id !== 'adm') { this.put(c, clone(d), true); n++; } }));
     this.emit('me'); return n;
   }
 };
@@ -145,13 +145,15 @@ const mocks = () => [...M.mocks.values()].sort((a, b) => a.date < b.date ? -1 : 
 const bonus = (d, key, on) => { const x = clone(day(d)); x.b = (x.b || []).filter(k => k !== key); if (on) x.b.push(key); Store.put('days', x); };
 const addLog = (sj, sec, at, k, t) => { const d = ymd(new Date(at)), x = clone(day(d)), al = altitude(); x.s.push({ id: uid(), sj, sec: Math.round(sec), at, k, ...(t ? { t } : {}) }); Store.put('days', x); Arr.pass(al); bondSee(); };
 
+// 管理者モードのあいだだけ、下の数にテスト用の数をまぜる（admin.js）
+const adm = () => { const a = M.me.get('adm'); return a?.on ? a : null; };
 // 高度とポイントは記録から計算する（どの端末で開いても同じになる）
-const totalMin = () => { let s = 0; for (const d of M.days.values()) s += d.s.reduce((a, x) => a + x.sec, 0); return Math.floor(s / 60); };
+const totalMin = () => { let s = 0; for (const d of M.days.values()) s += d.s.reduce((a, x) => a + x.sec, 0); return Math.floor(s / 60) + (adm()?.xm || 0); };
 const minOn = l => (l || []).reduce((a, d) => a + dayMin(d), 0);                      // えらんだ日の、勉強した時間（分）
-const points = () => { let b = 0; for (const d of M.days.values()) b += (d.b || []).length; const q = Pet(); return Math.max(0, totalMin() + b * 5 + minOn(q.p2) - q.spent); };
+const points = () => { const co = adm()?.co; if (co) return co === 'inf' ? 999999 : 0; let b = 0; for (const d of M.days.values()) b += (d.b || []).length; const q = Pet(); return Math.max(0, totalMin() + b * 5 + minOn(q.p2) - q.spent); };
 const altitude = () => { const q = Pet(); return (totalMin() + minOn(q.bo) + 2 * minOn(q.tb)) * 10 + (q.sk || 0); };
 const isOff = d => !P().caps[toD(d).getDay()];                                     // お休みの曜日（上限が「なし」の日）
 const goalOf = (d = today()) => { const p = P(); return toD(d).getDay() % 6 ? p.goal : p.gw || p.goal; };   // その日の目標（gw は土日。決めていなければ同じ）
 // 続いた日数。お休みの曜日と、おまもりで守った日は、勉強しなくても切れない（数にも入れない）
-const streak = (d = today()) => { const gd = Pet().gd || []; let n = 0, z = 0; if (!daySec(d)) d = addD(d, -1); for (; ; d = addD(d, -1)) if (daySec(d) >= 60) { n++; z = 0; } else if (!(isOff(d) || gd.includes(d)) || ++z > 6) return n; };
+const streak = d => { const t = adm()?.st; if (!d && t != null) return t; d ||= today(); const gd = Pet().gd || []; let n = 0, z = 0; if (!daySec(d)) d = addD(d, -1); for (; ; d = addD(d, -1)) if (daySec(d) >= 60) { n++; z = 0; } else if (!(isOff(d) || gd.includes(d)) || ++z > 6) return n; };
 const minsBySubj = (from, to) => { const r = {}; for (const d of M.days.values()) if (d.id >= from && d.id <= to) d.s.forEach(x => r[x.sj] = (r[x.sj] || 0) + x.sec / 60); return r; };

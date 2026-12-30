@@ -105,7 +105,7 @@ function draw(mv, q) {
   dq = 0; const s = V[view], main = $('#view'), y = scrollY, tb = $('.tabs [aria-current]'), mb = Mo.before(main), vw = view; document.documentElement.classList.toggle('calm', !!P().calm); document.documentElement.classList.toggle('fwcur', P().cur !== false);
   main.className = 'v-' + view; main.innerHTML = s.html(); s.init?.(main);
   $$('.tabs button').forEach(b => { const on = b.dataset.a === 'tab:' + tabOf(view); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
-  $('#due').textContent = dueAll().all || ''; scrollTo(0, y); if (view === vw) Mo.after(main, mb, mv, q, vw); Mo.tab(tb, $('.tabs [aria-current]'));
+  $('#due').textContent = dueAll().all || ''; admTag(); scrollTo(0, y); if (view === vw) Mo.after(main, mb, mv, q, vw); Mo.tab(tb, $('.tabs [aria-current]'));
 }
 const redraw = () => { if (!dq) dq = requestAnimationFrame(() => { if (V[view].still?.()) { dq = 0; return; } draw(); }); };
 

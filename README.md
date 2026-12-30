@@ -77,6 +77,7 @@ HTML・CSS・JavaScriptだけでできていて、組み立ての作業はいり
 | `js/shop.js` | ショップ、アイテム、プレゼントボックスとお知らせボックス |
 | `js/rank.js` | エンブレムと、ランキング（期間は `SEASON`。Botの点は、日にちと番号から毎回同じに計算） |
 | `js/me.js` | プロフィール、関係ランク、コードの入力、毎日の確認 |
+| `js/admin.js` | 作る人が動きを確かめるための画面 |
 | `js/ai.js` | 記録からのアドバイスと、AIへの相談文 |
 | `js/sg/` | 問題と解説のデータ（同じ作者のアプリ Study Go から `tools/make-sg.mjs` で作ったもの。手で直さない） |
 | `data/schools.json` | 学校の一覧（出典は `data/README.md`） |

@@ -3,7 +3,7 @@
 // ---- エンブレム ----
 // ランキングのもの（s0-1 など）と管理者のものは、うけとると me に e-… として残る。のこりは、記録から計算する
 const TIERS = [[1, 'No.1'], [2, 'No.2'], [3, 'No.3'], [10, 'Top10'], [50, 'Top50'], [100, 'Top100'], [500, 'Top500']];
-const bestStreak = () => { const gd = Pet().gd || [], l = [...M.days.values()].filter(d => daySec(d.id) >= 60).map(d => d.id).sort(); let b = 0, n = 0, p = ''; for (const d of l) { let ok = !!p; for (let x = p && addD(p, 1), k = 0; ok && x < d; x = addD(x, 1)) if (!(isOff(x) || gd.includes(x)) || ++k > 6) ok = false; n = ok ? n + 1 : 1; b = Math.max(b, n); p = d; } return b; };
+const bestStreak = () => { const gd = Pet().gd || [], l = [...M.days.values()].filter(d => daySec(d.id) >= 60).map(d => d.id).sort(); let b = 0, n = 0, p = ''; for (const d of l) { let ok = !!p; for (let x = p && addD(p, 1), k = 0; ok && x < d; x = addD(x, 1)) if (!(isOff(x) || gd.includes(x)) || ++k > 6) ok = false; n = ok ? n + 1 : 1; b = Math.max(b, n); p = d; } return Math.max(b, adm()?.st || 0); };
 const quizN = () => [...M.study.values()].reduce((a, u) => a + (u.h || []).reduce((s, x) => s + (x[2] || 0), 0), 0);
 // g：なかま、v：いまの数、z：目標、f：数の見せかた、c：色、i：絵
 const ACH = [
@@ -17,7 +17,7 @@ const ACHV = { st: bestStreak, h: () => Math.floor(totalMin() / 60), q: quizN, a
 const achOf = id => ACH.find(a => a.id === id), embRk = id => /^s(\d+)-(\d+)$/.exec(id || '');
 const embName = id => { const r = embRk(id); return r ? `シーズン${r[1]} ${TIERS.find(t => t[0] === +r[2])?.[1] || ''}` : id === 'admin' ? '管理者' : achOf(id)?.n || ''; };
 const embOwn = id => M.me.has('e-' + id) || (a => !!a && ACHV[a.g]() >= a.z)(achOf(id));
-const embAll = () => [...[...M.me.values()].filter(x => x.k === 'emb').sort((a, b) => a.at - b.at).map(x => x.id.slice(2)).filter(embName), ...(() => { const v = {}; return ACH.filter(a => (v[a.g] ??= ACHV[a.g]()) >= a.z).map(a => a.id); })()];
+const embAll = () => [...new Set([...[...M.me.values()].filter(x => x.k === 'emb').sort((a, b) => a.at - b.at).map(x => x.id.slice(2)).filter(embName), ...(() => { const v = {}; return ACH.filter(a => (v[a.g] ??= ACHV[a.g]()) >= a.z).map(a => a.id); })()])];
 const embShow = () => (P().em || []).filter(embOwn).slice(0, 5);
 const embSvg = (() => {
   const T = (x, y, s, t, c = '#fff') => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${s}" font-weight="900" fill="${c}">${t}</text>`;
@@ -39,7 +39,7 @@ const embSvg = (() => {
 // Botの点は、日にちとBotの番号だけで決まる。どの端末で見ても同じで、きみの点に合わせて変わったりはしない
 const SEASON = { n: 0, a: '2026-12-30', z: '2027-01-08' }, BOTN = 999, RWAIT = 10;     // RWAIT：終わってから、結果がとどくまで（分）
 const seaAt = (d, m = 0) => +toD(d) + m * 6e4, seaEnd = () => seaAt(addD(SEASON.z, 1)), seaDays = () => Array.from({ length: diffD(SEASON.a, SEASON.z) + 1 }, (_, i) => addD(SEASON.a, i));
-const seaSt = (n = Date.now()) => n < seaAt(SEASON.a) ? 'pre' : n < seaEnd() ? 'on' : n < seaEnd() + RWAIT * 6e4 ? 'sum' : 'end';      // pre：始まる前、on：開催中、sum：集計中、end：結果発表
+const seaSt = (n = adm()?.se || Date.now()) => typeof n === 'string' ? n : n < seaAt(SEASON.a) ? 'pre' : n < seaEnd() ? 'on' : n < seaEnd() + RWAIT * 6e4 ? 'sum' : 'end';      // pre：始まる前、on：開催中、sum：集計中、end：結果発表
 // Botの名前：いろいろな形をまぜる。同じ言葉で始まる名前は、少しだけにする
 const botNames = g => {
   const S = t => t.split(','), mix = l => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(g() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
@@ -83,8 +83,8 @@ const myPts = () => { let s = 0; for (const d of seaDays()) s += Math.min(86400,
 // いまの順位表（1分に1回だけ計算する）。同じ点なら、きみが上。Botどうしは、名前の順ではなくばらばらにならべる
 let rkC = null;
 const ranking = (now = Date.now()) => {
-  now = Math.min(now, seaEnd()); const me = myPts(), k = Math.floor(now / 6e4) + '|' + me; if (rkC?.k === k) return rkC; if (!Bots.l) Bots.make();
-  const l = Bots.l.map(b => ({ n: b.n, k: b.k, ic: b.ic, p: Bots.pts(b, now) })); l.push({ me: 1, p: me }); l.sort((a, b) => b.p - a.p || (b.me || 0) - (a.me || 0) || a.k - b.k); return rkC = { k, l, me, r: l.findIndex(x => x.me) + 1 };
+  now = Math.min(now, seaEnd()); const tr = adm()?.rk || 0, k = Math.floor(now / 6e4) + '|' + (tr ? 'r' + tr : myPts()); let me = tr ? 0 : myPts(); if (rkC?.k === k) return rkC; if (!Bots.l) Bots.make();
+  const l = Bots.l.map(b => ({ n: b.n, k: b.k, ic: b.ic, p: Bots.pts(b, now) })); if (!tr) l.push({ me: 1, p: me }); l.sort((a, b) => b.p - a.p || (b.me || 0) - (a.me || 0) || a.k - b.k); if (tr) { me = Math.max(1, l[tr - 1]?.p ?? l.at(-1).p - 1); l.splice(tr - 1, 0, { me: 1, p: me }); l.slice(0, tr - 1).forEach(x => x.p = Math.max(x.p, me)); } return rkC = { k, l, me, r: l.findIndex(x => x.me) + 1 };
 };
 const tierOf = r => TIERS.find(t => r <= t[0]);
 const rkc = { t: 'me', n: 50 };
@@ -92,7 +92,7 @@ const rkRow = (x, i) => `<li class="${x.me ? 'me' : ''}${i < 3 ? ' r' + (i + 1) 
 V.rank = {
   tab: 'home',
   html() {
-    const st = seaSt(), R = ranking(), t = tierOf(R.r), up = R.l[R.r - 2], ntc = M.me.get('n-s' + SEASON.n), left = seaEnd() - Date.now(), d = Math.floor(left / 864e5), h = Math.floor(left / 36e5) % 24, nx = [...TIERS].reverse().find(x => x[0] < R.r), nd = nx && R.l[nx[0] - 1].p - R.me;
+    const st = seaSt(), R = ranking(), t = tierOf(R.r), up = R.l[R.r - 2], ntc = M.me.get('n-s' + SEASON.n), left = Math.max(0, seaEnd() - Date.now()), d = Math.floor(left / 864e5), h = Math.floor(left / 36e5) % 24, nx = [...TIERS].reverse().find(x => x[0] < R.r), nd = nx && R.l[nx[0] - 1].p - R.me;
     const own = R.me ? `<b class="rkn">${R.r}<small>位</small></b>` : '<b class="rkn no">—</b>';
     const say = st === 'pre' ? `${mdw(SEASON.a)}の0時に、スタートするよ。` : st === 'sum' ? `シーズン${SEASON.n}は終わり！ いま、集計しているよ。<br>結果は、0時${RWAIT}分ごろ「お知らせボックス」に届くよ。` : st === 'end' ? `シーズン${SEASON.n}は終わったよ。おつかれさま！` : !R.me ? '勉強を1分はかると、参加できるよ。' : R.r === 1 ? 'いま、いちばん上！ このまま走りぬけよう。' : `${up && up.p > R.me ? `あと<b>${(up.p - R.me).toLocaleString()}pt</b>で${R.r - 1}位。` : ''}${nx && R.r > 4 ? `${nx[1]}まで、あと<b>${Math.max(1, nd).toLocaleString()}pt</b>だよ。` : ''}`;
     const list = rkc.t === 'me' ? R.l.slice(Math.max(0, R.r - 4), R.r + 3).map((x, i) => rkRow(x, Math.max(0, R.r - 4) + i)).join('') : R.l.slice(0, rkc.n).map(rkRow).join('');
@@ -108,8 +108,10 @@ V.rank = {
 A.rkt = (e, t) => { rkc.t = t; rkc.n = 50; draw('^', '.rko'); }; A.rkmore = () => { rkc.n += 50; draw(); };
 // 終わって10分たったら、結果をお知らせボックスへ（1回だけ）
 const seaDone = () => {
-  if (seaSt() !== 'end' || sent('n-s' + SEASON.n) || Store.demo) return; const R = ranking(); if (!R.me) return; const t = tierOf(R.r);
-  notice('s' + SEASON.n, `ランキング シーズン${SEASON.n}の結果`, `きみの順位は、${R.r}位（${R.me.toLocaleString()}pt）でした。\n${t ? `${t[1]}のエンブレムを、どうぞ！ プロフィールにかざれるよ。` : 'さいごまで、おつかれさま！ 次のシーズンも、いっしょにがんばろう。'}`, { at: seaEnd() + RWAIT * 6e4, ic: 'trophy', ...(t ? { em: `s${SEASON.n}-${t[0]}` } : {}) }); if (P().done && !document.hidden) toast('ランキングの結果が、お知らせボックスに届いたよ');
+  if (adm() || seaSt() !== 'end' || sent('n-s' + SEASON.n) || Store.demo) return; const R = ranking(); if (R.me) seaNote('s' + SEASON.n, R, seaEnd() + RWAIT * 6e4);
+};
+const seaNote = (id, R, at) => {
+  const t = tierOf(R.r); notice(id, `ランキング シーズン${SEASON.n}の結果`, `きみの順位は、${R.r}位（${R.me.toLocaleString()}pt）でした。\n${t ? `${t[1]}のエンブレムを、どうぞ！ プロフィールにかざれるよ。` : 'さいごまで、おつかれさま！ 次のシーズンも、いっしょにがんばろう。'}`, { at, ic: 'trophy', ...(t ? { em: `s${SEASON.n}-${t[0]}` } : {}) }); if (P().done && !document.hidden) toast('ランキングの結果が、お知らせボックスに届いたよ');
 };
 const giveEmb = id => { if (!M.me.has('e-' + id)) Store.put('me', { id: 'e-' + id, k: 'emb', at: Date.now() }); };
 A.getem = (e, id) => { const n = M.me.get(id); if (!n?.em) return; giveEmb(n.em); Store.put('me', { ...n, rd: 1, got: 1 }); openSheet('gotem', n.em); Snd.say('sparkle', .2); };
