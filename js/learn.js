@@ -148,7 +148,7 @@ const qRev = (ids, key, name) => withSG([...new Set(ids.map(q => qsp(q)[0]))], (
 A.qdp = () => {   // ふつうにとく（フワリンに教えるほうは js/teach.js）
   const l = dueQ().slice(0, 20); if (l.length) qNew(() => qRev(mix(l), 'rv', 'まちがえた問題の復習')); };
 A.qback = () => {
-  closeSheet(); if (qBusy() && qz.it.some(x => x.done)) { if (qItem().done) qStep(); qz.last = Date.now(); if (qBusy()) go('quiz'); return; }
+  closeSheet(); if (qBusy()) { if (qItem().done) qStep(); qz.last = Date.now(); if (qBusy()) go('quiz'); return; }
   const s = qSaved(); if (!s) { draw(); return; } withSG([...new Set(s.it.map(x => qsp(x.id)[0]))], () => { const it = s.it.filter(x => SG.byId(x.id)), i = it.findIndex(x => !x.done); if (i < 0) { qz = null; qSave(); draw(); return; } qz = { key: s.key, name: s.name, tc: s.tc, it, i, sec: 0, at: Date.now(), last: Date.now() }; go('quiz'); });
 };
 const qBeat = () => { const n = Date.now(); qz.sec += Math.min(180, Math.max(0, (n - qz.last) / 1000)); qz.last = n; };
