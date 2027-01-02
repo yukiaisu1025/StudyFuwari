@@ -76,12 +76,12 @@ const sndInit = () => { const v = $('#sdV'); if (v) v.oninput = () => Snd.set({ 
 // ---- 全画面の舞台（着がえ・到着） ----
 // さわると次へ進む。出たばかりのときは、つづけておした指で飛ばさない
 const Stg = {
-  fn: null, at: 0,
+  fn: null, at: 0, lk: 0,                                     // lk：さわっても進めない（ロード画面）
   open(cls, html, fn, lb) {
-    let d = $('#stg'); if (!d) { d = document.createElement('dialog'); d.id = 'stg'; document.body.append(d); d.addEventListener('cancel', e => { e.preventDefault(); Stg.next(); }); d.addEventListener('keydown', noEsc); d.addEventListener('click', () => Stg.next()); d.addEventListener('close', () => { if (!d.open && Stg.fn) Stg.go(); }); }
-    clearTimeout(Stg.ct); d.classList.remove('out'); d.className = cls; d.setAttribute('aria-label', lb); d.innerHTML = html; Stg.fn = fn; Stg.at = performance.now(); if (!d.open) d.showModal(); return d;
+    let d = $('#stg'); if (!d) { d = document.createElement('dialog'); d.id = 'stg'; document.body.append(d); d.addEventListener('cancel', e => { e.preventDefault(); Stg.next(); }); d.addEventListener('keydown', noEsc); d.addEventListener('click', () => Stg.next()); d.addEventListener('close', () => { if (!d.open && Stg.fn) { if (Stg.lk) d.showModal(); else Stg.go(); } }); }
+    clearTimeout(Stg.ct); d.classList.remove('out'); d.className = cls; d.setAttribute('aria-label', lb); d.innerHTML = html; Stg.fn = fn; Stg.lk = 0; Stg.at = performance.now(); if (!d.open) d.showModal(); return d;
   },
-  next() { if (performance.now() - Stg.at > 450) Stg.go(); },
+  next() { if (!Stg.lk && performance.now() - Stg.at > 450) Stg.go(); },
   go() { const f = Stg.fn; Stg.fn = null; f?.(); },
   close() { const d = $('#stg'); Stg.fn = null; if (!d?.open) return; const z = () => { if (d.open) d.close(); d.innerHTML = ''; }; if (Mo.calm) return z(); d.classList.add('out'); Stg.ct = setTimeout(z, 260); }
 };
@@ -109,8 +109,8 @@ const Ld = {
   free() { const v = this.v; if (v && !v.isConnected) { this.v = null; v.removeAttribute('src'); v.load(); } },
   fin(d) { const m = $('.ldm', d); m?.classList.add('fin'); const v = this.v; if (v?.isConnected) try { v.wt = 0; v.currentTime = Math.max(v.currentTime, LDS - .35); v.playbackRate = 1; } catch (e) { } }
 };
-// きまった時間だけ流す。さわるととばせる
-const ldShow = (t, ms) => new Promise(ok => { let z = 0; const end = () => { clearTimeout(z); Stg.fn = null; ok(); }, d = Stg.open('ldf', Ld.html(t, '<small class="skp">タップでとばす</small>'), end, t); if (Mo.calm) ms = Math.min(ms, 1100); Ld.run(d, ms); z = setTimeout(end, ms); });
+// きまった時間だけ流す。さわっても、とばせない
+const ldShow = (t, ms) => new Promise(ok => { let z = 0; const end = () => { clearTimeout(z); Stg.fn = null; ok(); }, d = Stg.open('ldf', Ld.html(t), end, t); Stg.lk = 1; if (Mo.calm) ms = Math.min(ms, 1100); Ld.run(d, ms); z = setTimeout(end, ms); });
 
 // ---- 着がえ・もようがえ ----
 // ショップで交換 → プレゼントボックスでうけとる（ここまで shop.js）→ 今着替えますか？ → 着替えています → おひろめ

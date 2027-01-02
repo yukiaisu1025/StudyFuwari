@@ -497,7 +497,6 @@ claude-share{display:block;margin:8px 0 16px}
 .ldm img,.ldm video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}.ldm video{opacity:0;transition:opacity .15s}.ldm.pv video{opacity:1}
 .ldt{position:absolute;inset:auto 0 15.5%;text-align:center;font-size:clamp(18px,5.6cqw,26px);font-weight:900;letter-spacing:.04em;text-shadow:0 0 10px #dbe6f6,0 0 4px #dbe6f6}.ldm{container-type:inline-size}
 .lbr{display:none;position:absolute;left:11.6%;top:89%;width:76.5%;height:.75%;border-radius:9px;background:linear-gradient(90deg,#f0b45c,#ffe6a8);box-shadow:0 0 10px #ffd48a;transform-origin:0 50%}.ldm.nv .lbr{display:block;animation:ldg var(--ms) linear both}.ldm.nv.wy .lbr{animation-timing-function:cubic-bezier(.1,.6,.3,1);--to:.92}.ldm.nv.fin .lbr{animation:none}@keyframes ldg{from{transform:scaleX(.02)}to{transform:scaleX(var(--to,1))}}
-.skp{position:absolute;inset:auto 0 calc(14px + env(safe-area-inset-bottom));text-align:center;font-weight:700;color:#3d5a85}
 #ld.ldv>.btn{top:auto;bottom:calc(10px + env(safe-area-inset-bottom));color:#27476f;background:rgba(255,255,255,.6);animation-delay:2.2s}
 /* 部屋：えらんだ品と、買うかをきくシート */
 .it.sel>span{border-color:var(--btn);box-shadow:0 0 0 3px var(--btn)}.it.sel.on>span{border-color:var(--red)}
